@@ -1,6 +1,7 @@
 import { type ComponentType } from "react";
 import {
   AgnesAI,
+  Bedrock,
   Claude,
   Cohere,
   DeepSeek,
@@ -35,7 +36,13 @@ import "./ProviderMark.css";
 type ProviderIcon = ComponentType<{ size?: string | number }>;
 const providerIcons: Record<string, ProviderIcon> = {
   agnes: AgnesAI,
+  // `amazon/*` models are served through Amazon Bedrock, so the namespace gets
+  // Bedrock's gradient mark (the brand this catalog actually bills against)
+  // rather than the Amazon smile or a bare "A" fallback.
+  amazon: Bedrock.Color,
   anthropic: Claude.Color,
+  aws: Bedrock.Color,
+  bedrock: Bedrock.Color,
   claude: Claude.Color,
   cohere: Cohere.Color,
   deepseek: DeepSeek.Color,
