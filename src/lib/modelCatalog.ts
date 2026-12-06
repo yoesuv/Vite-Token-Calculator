@@ -34,6 +34,12 @@ export type ApiModel = {
   cutoff: ApiTimestamp | null
   released: ApiTimestamp | null
   currency?: ApiCurrencyEntry[] | null
+  /**
+   * Long-form marketing blurb from the provider, or null/absent when the
+   * catalog has none. Cosmetic only: `validateCatalogRows` never checks it,
+   * because a row without prose is still perfectly usable.
+   */
+  description?: string | null
 }
 
 /**
@@ -206,6 +212,8 @@ export type CatalogModel = ApiModel & {
   fullName: string
   /** Namespace before the slash (`moonshotai`), or `other` when the API omits it. */
   provider: string
+  /** Trimmed prose, or null when the catalog publishes none (see normalizeDescription). */
+  description: string | null
 }
 
 /**
@@ -215,6 +223,14 @@ export type CatalogModel = ApiModel & {
  * slashes around the slug (`/kimi-k3/`) are API noise and stripped; the
  * original name still reaches search through `fullName`.
  */
+/**
+ * Prose is optional and only ever displayed, so anything that is not a
+ * non-blank string (absent, null, whitespace, a number) reads as "no
+ * description" instead of rendering as `[object Object]` or an empty block.
+ */
+const normalizeDescription = (value: unknown): string | null =>
+  typeof value === 'string' && value.trim() ? value.trim() : null
+
 export const toCatalogModel = (model: ApiModel): CatalogModel => {
   const separator = model.name.indexOf('/')
   const provider = separator > 0 ? model.name.slice(0, separator) : 'other'
@@ -224,6 +240,7 @@ export const toCatalogModel = (model: ApiModel): CatalogModel => {
     displayName: slug.replace(/\b\w/g, (char) => char.toUpperCase()),
     fullName: model.name,
     provider,
+    description: normalizeDescription(model.description),
   }
 }
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Portal, Popover } from "@chakra-ui/react";
 import { CheckIcon, InfoIcon, PencilIcon, XIcon } from "../icons";
 import { type CatalogModel } from "../../lib/modelCatalog";
@@ -215,6 +215,82 @@ function PriceRow({
 }
 
 /**
+ * Provider prose under the panel header, clamped to three lines.
+ *
+ * The API publishes this field inconsistently (many rows carry no
+ * description at all), so it renders as an optional block: absent → nothing,
+ * never a dash row in the fact list. Long blurbs are clamped so the panel
+ * still opens at a predictable height — the facts below are the reason people
+ * open it. "Show more" only appears when the text is actually clipped, which
+ * is measured rather than guessed from a character count: the panel changes
+ * width while a price is edited (.is-editing), which reflows the text.
+ */
+function ModelDescription({ description }: { description: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const [clipped, setClipped] = useState(false);
+  const textRef = useRef<HTMLParagraphElement>(null);
+  const probeRef = useRef<HTMLSpanElement>(null);
+  const textId = useId();
+
+  useLayoutEffect(() => {
+    const text = textRef.current;
+    const probe = probeRef.current;
+    // Expanded (or mid-swap) means there is no clamped box to compare against;
+    // the last measurement stays valid for the "Show less" label.
+    if (!text || !probe || expanded) return;
+
+    // Compare the full height of an unclamped, invisible copy (the probe)
+    // against the clamped box. Reading scrollHeight off the clamped element is
+    // not reliable across engines, and the probe also reflows with the panel
+    // width, so no character-count guess is needed.
+    const measure = () =>
+      setClipped(probe.offsetHeight > text.clientHeight + 1);
+    measure();
+
+    // The panel widens while a price is edited (.is-editing) and the probe
+    // re-wraps with it, so re-measure instead of latching the first read.
+    const observer = new ResizeObserver(measure);
+    observer.observe(text);
+    observer.observe(probe);
+    return () => observer.disconnect();
+  }, [expanded, description]);
+
+  return (
+    <div className="picker-pop-about">
+      <p
+        id={textId}
+        ref={textRef}
+        className={`picker-pop-about-text ${expanded ? "is-expanded" : "is-clamped"}`}
+      >
+        {description}
+      </p>
+      {/* Invisible full-height copy used only to detect clipping; it must never
+          be announced or selectable, and it is absent while expanded. */}
+      {!expanded && (
+        <span
+          ref={probeRef}
+          className="picker-pop-about-probe"
+          aria-hidden="true"
+        >
+          {description}
+        </span>
+      )}
+      {clipped && (
+        <button
+          type="button"
+          className="picker-pop-about-toggle"
+          aria-expanded={expanded}
+          aria-controls={textId}
+          onClick={() => setExpanded((value) => !value)}
+        >
+          {expanded ? "Show less" : "Show more"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
  * Per-model info affordance: a round "i" trigger that opens a click popover of
  * the model's published facts. It renders the trigger button *and* the panel,
  * so the caller only drops it into a layout — the picker places it in each
@@ -276,6 +352,9 @@ export function ModelInfoPopover({
                   <small>{model.fullName}</small>
                 </span>
               </div>
+              {model.description && (
+                <ModelDescription description={model.description} />
+              )}
               <dl className="picker-pop-rows">
                 {MODEL_FACTS.filter((fact) => !fact.show || fact.show(model)).map(
                   (fact) =>
