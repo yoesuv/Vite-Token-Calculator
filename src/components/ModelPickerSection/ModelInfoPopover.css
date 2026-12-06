@@ -106,13 +106,19 @@
   margin-bottom: 8px;
   border-bottom: 1px solid var(--chakra-colors-border-subtle);
 }
-.picker-pop-about-text {
-  margin: 0;
+/* Typography shared by the visible prose and its measuring copy. Kept in one
+   rule on purpose: if the probe ever measures different type than the
+   paragraph renders, the clip check lies in both directions. */
+.picker-pop-about-text,
+.picker-pop-about-probe {
   color: var(--chakra-colors-fg-muted);
   font-size: 12.5px;
   line-height: 1.55;
   /* Unspaced marketing copy can contain long tokens; break rather than clip. */
   overflow-wrap: anywhere;
+}
+.picker-pop-about-text {
+  margin: 0;
 }
 /* Three-line clamp: keeps the panel's opening height predictable. The toggle
    is only rendered when this actually clips (measured in ModelDescription). */
@@ -123,19 +129,30 @@
   line-clamp: 3;
   overflow: hidden;
 }
+/* Programmatic fallback target when the toggle unmounts on collapse; only a
+   keyboard-driven hand-off should paint the indicator. */
+.picker-pop-about-text:focus-visible {
+  outline: 2px solid var(--chakra-colors-accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
 /* Invisible full-height copy of the prose, used to detect whether the clamped
-   paragraph is actually truncating. Absolutely positioned so it takes no space;
-   inset-inline pins it to the same width as the paragraph for an honest wrap. */
-.picker-pop-about-probe {
+   paragraph is actually truncating. It lives inside a zero-height, clipping
+   frame: the box must lay out at its natural height for offsetHeight, but an
+   absolute box that tall would otherwise add phantom scrollable overflow to
+   the popover while the visible text stays clamped. inset-inline pins it to
+   the paragraph's width for an honest wrap. */
+.picker-pop-about-probe-frame {
   position: absolute;
   inset-inline: 0;
   top: 0;
+  height: 0;
+  overflow: hidden;
   visibility: hidden;
   pointer-events: none;
-  color: var(--chakra-colors-fg-muted);
-  font-size: 12.5px;
-  line-height: 1.55;
-  overflow-wrap: anywhere;
+}
+.picker-pop-about-probe {
+  display: block;
 }
 .picker-pop-about-toggle {
   padding: 0;

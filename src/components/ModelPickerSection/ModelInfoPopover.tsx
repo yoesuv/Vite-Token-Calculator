@@ -230,6 +230,7 @@ function ModelDescription({ description }: { description: string }) {
   const [clipped, setClipped] = useState(false);
   const textRef = useRef<HTMLParagraphElement>(null);
   const probeRef = useRef<HTMLSpanElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const textId = useId();
 
   useLayoutEffect(() => {
@@ -255,33 +256,54 @@ function ModelDescription({ description }: { description: string }) {
     return () => observer.disconnect();
   }, [expanded, description]);
 
+  const toggle = () => {
+    if (!expanded) {
+      setExpanded(true);
+      return;
+    }
+    setExpanded(false);
+    // Collapsing re-measures, and the text may now fit in three lines (the
+    // panel widens while a price is edited). That unmounts the button that was
+    // just activated and would drop focus to <body>. The frame callback runs
+    // after the re-measure has committed, so a missing ref means the prose
+    // should take focus instead.
+    requestAnimationFrame(() => {
+      if (!toggleRef.current) textRef.current?.focus();
+    });
+  };
+
   return (
     <div className="picker-pop-about">
+      {/* tabIndex -1 is not in the tab order; it only makes the prose a
+          programmatic focus fallback when the toggle unmounts. */}
       <p
         id={textId}
         ref={textRef}
+        tabIndex={-1}
         className={`picker-pop-about-text ${expanded ? "is-expanded" : "is-clamped"}`}
       >
         {description}
       </p>
       {/* Invisible full-height copy used only to detect clipping; it must never
-          be announced or selectable, and it is absent while expanded. */}
+          be announced or selectable, and it is absent while expanded. The
+          zero-height frame keeps its height out of scrollable overflow. */}
       {!expanded && (
-        <span
-          ref={probeRef}
-          className="picker-pop-about-probe"
-          aria-hidden="true"
-        >
-          {description}
+        <span className="picker-pop-about-probe-frame" aria-hidden="true">
+          <span ref={probeRef} className="picker-pop-about-probe">
+            {description}
+          </span>
         </span>
       )}
-      {clipped && (
+      {/* Also mounted while expanded: the collapse commit re-measures, and
+          unmounting the focused button there would strand focus (see toggle). */}
+      {(clipped || expanded) && (
         <button
+          ref={toggleRef}
           type="button"
           className="picker-pop-about-toggle"
           aria-expanded={expanded}
           aria-controls={textId}
-          onClick={() => setExpanded((value) => !value)}
+          onClick={toggle}
         >
           {expanded ? "Show less" : "Show more"}
         </button>
@@ -353,7 +375,13 @@ export function ModelInfoPopover({
                 </span>
               </div>
               {model.description && (
-                <ModelDescription description={model.description} />
+                // Keyed by the prose so a catalog refresh that swaps the text
+                // remounts the block: expanded/clipped must not survive across
+                // a description it was never measured against.
+                <ModelDescription
+                  key={model.description}
+                  description={model.description}
+                />
               )}
               <dl className="picker-pop-rows">
                 {MODEL_FACTS.filter((fact) => !fact.show || fact.show(model)).map(
