@@ -217,13 +217,6 @@ export type CatalogModel = ApiModel & {
 }
 
 /**
- * `moonshotai/kimi-k3` → provider `moonshotai`, display name `Kimi K3`, full name
- * kept for search and subtitles. `ApiModel.id` is an opaque document id, so
- * `fullName` — never `id` — is what the UI shows as the second line. Stray
- * slashes around the slug (`/kimi-k3/`) are API noise and stripped; the
- * original name still reaches search through `fullName`.
- */
-/**
  * Prose is optional and only ever displayed, so anything that is not a
  * non-blank string (absent, null, whitespace, a number) reads as "no
  * description" instead of rendering as `[object Object]` or an empty block.
@@ -231,6 +224,13 @@ export type CatalogModel = ApiModel & {
 const normalizeDescription = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() ? value.trim() : null
 
+/**
+ * `moonshotai/kimi-k3` → provider `moonshotai`, display name `Kimi K3`, full name
+ * kept for search and subtitles. `ApiModel.id` is an opaque document id, so
+ * `fullName` — never `id` — is what the UI shows as the second line. Stray
+ * slashes around the slug (`/kimi-k3/`) are API noise and stripped; the
+ * original name still reaches search through `fullName`.
+ */
 export const toCatalogModel = (model: ApiModel): CatalogModel => {
   const separator = model.name.indexOf('/')
   const provider = separator > 0 ? model.name.slice(0, separator) : 'other'
