@@ -1,0 +1,80 @@
+import { seoContent } from "../../content/seoContent";
+import { formatReviewedDate } from "../../content/seoRender";
+import { site } from "../../config/site";
+import "./SeoContent.css";
+
+/**
+ * Editorial copy under the calculator: what a token costs, how the estimate is
+ * built, what it leaves out, and the FAQ.
+ *
+ * This is not decoration. A calculator alone gives a search or answer engine
+ * almost nothing to quote, so the page would compete only on its title; these
+ * sections carry the definition, the method, and the questions people actually
+ * ask. The text comes from `src/content/seoContent.ts`, which the build also
+ * renders into the pre-hydration HTML and the JSON-LD, so the words a visitor
+ * reads, the words a crawler indexes, and the structured data always match.
+ */
+export function SeoContent() {
+  return (
+    <div className="seo-panel">
+      {seoContent.sections.map((section) => (
+        <section key={section.id} id={section.id} className="seo-block">
+          <h2 className="seo-heading">{section.heading}</h2>
+          {section.paragraphs.map((paragraph) => (
+            <p key={paragraph} className="seo-text">
+              {paragraph}
+            </p>
+          ))}
+          {section.list &&
+            (section.list.ordered ? (
+              <ol className="seo-list">
+                {section.list.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ol>
+            ) : (
+              <ul className="seo-list">
+                {section.list.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            ))}
+        </section>
+      ))}
+
+      <section id="faq" className="seo-block">
+        <h2 className="seo-heading">Frequently asked questions</h2>
+        {/* Question/answer pairs, not a <dl>: the answers are full sentences and
+            the headings give an extractor the boundary between one answer and
+            the next. */}
+        {seoContent.faqs.map((faq) => (
+          <div key={faq.question} className="seo-faq-item">
+            <h3 className="seo-question">{faq.question}</h3>
+            <p className="seo-text">{faq.answer}</p>
+          </div>
+        ))}
+      </section>
+
+      <footer className="seo-foot">
+        <p>
+          Copy reviewed{" "}
+          <time dateTime={seoContent.lastReviewed}>
+            {formatReviewedDate(seoContent.lastReviewed)}
+          </time>
+          . Prices are collected manually and can lag a provider change —{" "}
+          <a href={site.issues} target="_blank" rel="noreferrer noopener">
+            report an outdated price
+          </a>
+          .
+        </p>
+        <p>
+          Source on{" "}
+          <a href={site.author.url} target="_blank" rel="noreferrer noopener">
+            GitHub
+          </a>
+          .
+        </p>
+      </footer>
+    </div>
+  );
+}

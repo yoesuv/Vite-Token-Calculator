@@ -4,6 +4,24 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f7f6f2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#191816" media="(prefers-color-scheme: dark)" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+
+    <!-- Fonts from <head>, not an @import in index.css: an @import cannot start
+         downloading until the bundled stylesheet has parsed. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    />
+
+    <!-- Head tags + JSON-LD injected at build by seoPlugin.ts. -->
+    <!--seo:head-->
+
     <script>
       // Apply the Chakra color mode before first paint: semantic tokens flip on
       // the `dark` class (Chakra's `_dark` condition is `.dark &`), and
@@ -27,10 +45,33 @@
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
       }
     </script>
-    <title>Token Calculator</title>
+    <style>
+      /* Pre-hydration shell only: createRoot().render() clears #root, so these
+         rules stop applying on mount. Inline because a bundled stylesheet would
+         arrive too late to keep the static copy readable. */
+      .seo-shell {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 32px 20px 48px;
+        color: #24231f;
+        background: #f7f6f2;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        line-height: 1.6;
+      }
+      .dark .seo-shell { color: #eceae4; background: #191816; }
+      .seo-shell h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 8px; }
+      .seo-shell h2 { font-size: 1.2rem; margin: 32px 0 8px; }
+      .seo-shell h3 { font-size: 1rem; margin: 20px 0 4px; }
+      .seo-shell p { margin: 0 0 12px; }
+      .seo-shell .seo-shell-note { color: #706e68; font-size: 0.875rem; }
+      .seo-shell a { color: #bf3652; text-decoration: underline; }
+      .seo-shell ol, .seo-shell ul { padding-left: 20px; margin: 0 0 12px; }
+      .seo-shell-foot { margin-top: 32px; color: #706e68; font-size: 0.875rem; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Crawler-readable copy, injected at build; replaced when the app mounts. -->
+    <div id="root"><!--seo:static-shell--></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

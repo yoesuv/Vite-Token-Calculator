@@ -1,0 +1,19 @@
+{
+  "name": "Token Calculator",
+  "short_name": "Token Calc",
+  "description": "See how many AI model tokens a budget buys, with per-million-token input, output, and cache-read prices in IDR and USD.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "minimal-ui",
+  "background_color": "#f7f6f2",
+  "theme_color": "#bf3652",
+  "categories": ["utilities", "productivity", "developer"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

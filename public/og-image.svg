@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Token Calculator — see how many AI model tokens your money buys">
+  <rect width="1200" height="630" fill="#f7f6f2"/>
+  <rect x="56" y="56" width="1088" height="518" rx="26" fill="#ffffff" stroke="#e4e1da" stroke-width="2"/>
+  <rect x="56" y="56" width="12" height="518" rx="6" fill="#bf3652"/>
+
+  <text x="120" y="160" font-family="'Courier New', monospace" font-size="22" letter-spacing="5" fill="#bf3652">AI MODEL PRICING</text>
+
+  <text x="120" y="252" font-family="Helvetica, Arial, sans-serif" font-size="86" font-weight="700" fill="#24231f">Token Calculator</text>
+
+  <text x="120" y="322" font-family="Helvetica, Arial, sans-serif" font-size="33" fill="#706e68">How many AI tokens does your money buy?</text>
+
+  <g font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#24231f">
+    <rect x="120" y="392" width="330" height="58" rx="29" fill="#f7f6f2" stroke="#e4e1da" stroke-width="2"/>
+    <text x="150" y="429">Input · Output · Cache</text>
+
+    <rect x="470" y="392" width="270" height="58" rx="29" fill="#f7f6f2" stroke="#e4e1da" stroke-width="2"/>
+    <text x="500" y="429">Compare 5 models</text>
+
+    <rect x="760" y="392" width="196" height="58" rx="29" fill="#f7f6f2" stroke="#e4e1da" stroke-width="2"/>
+    <text x="790" y="429">IDR &amp; USD</text>
+  </g>
+
+  <text x="120" y="512" font-family="'Courier New', monospace" font-size="20" fill="#8a8880">token-calculator-43db8.web.app</text>
+</svg>

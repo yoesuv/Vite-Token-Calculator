@@ -17,6 +17,7 @@ https://token-calculator-43db8.web.app/
 - **Multiple currencies:** IDR and USD, defined in `CURRENCIES` (`src/lib/pricing.ts`) with locale-aware formatting and per-currency decimal rules.
 - **Model details:** provider, context window, max output, modalities, release date, and knowledge cutoff in the picker's info popover. A fact with no published value drops its row instead of showing "—".
 - **Usage analytics:** Firebase Analytics (GA4) collects the SDK's automatic events (`page_view`, `session_start`, …). It stays completely off when not configured. `trackEvent` in `src/lib/analytics.ts` is the hook for custom feature events; no call sites use it yet.
+- **Readable by search and answer engines:** title, description, canonical, Open Graph/Twitter tags, JSON-LD, and a JS-free copy of the page's own wording are all generated at build time from one module; `robots.txt`, `sitemap.xml`, and `llms.txt` are emitted from the same source.
 - **Light and dark mode,** applied before first paint by the inline script in `index.html` so the stored theme never flashes.
 
 ## Getting started
@@ -63,7 +64,19 @@ Analytics needs one extra optional variable: set `VITE_FIREBASE_MEASUREMENT_ID` 
 
 ### Tests
 
-`npm test` runs the suites in `src/tests/`: `pricing.test.ts` covers the money and token math (currency parsing, FX fallbacks, the blended per-1M rate, coverage, price overrides), and `securityHeaders.test.ts` checks the Firebase Hosting headers against what the app actually loads. The headers suite skips itself when `firebase.json` is absent — which it is in a fresh clone, see Deployment.
+`npm test` runs the suites in `src/tests/`: `pricing.test.ts` covers the money and token math (currency parsing, FX fallbacks, the blended per-1M rate, coverage, price overrides), `modelCatalog.test.ts` the catalog parsing and selection rules, and `seo.test.ts` the generated `<head>`, JSON-LD graph, static HTML shell, and crawler files — including title/description length limits, unique anchors, and the rule that every FAQ answer stays short enough to be quoted on its own.
+
+## Search and AI-engine metadata
+
+The page is a single-route SPA, so its metadata is built rather than hand-written. `src/content/seoContent.ts` holds the page copy and FAQ, `src/config/site.ts` the canonical origin, and `seoPlugin.ts` renders both into `index.html` (head tags, JSON-LD, and a static HTML shell inside `#root`) and into the generated `robots.txt`, `sitemap.xml`, and `llms.txt`. Visible copy, structured data, and the JavaScript-free HTML therefore always match. Reasons the pieces are shaped this way live in the header comments of those three files.
+
+Rules that keep it honest:
+
+- **Copy edits** go in `src/content/seoContent.ts`. Bump `lastReviewed` only for a substantive change — it is both the visible date and `dateModified`, and `seo.test.ts` fails on a fake or future date.
+- **Custom domain** is a one-line change to `site.url` in `src/config/site.ts`; every absolute URL derives from it.
+- **No invented numbers.** Each figure in the copy is arithmetic shown in the answer or a constant in the code (`DEFAULT_USAGE_MIX`, `MAX_SELECTED`, `CURRENCIES`).
+- **`firebase.json` is gitignored**, so re-apply two things if you recreate it: the catch-all `**` → `/index.html` rewrite stays out (unknown paths should 404 from `public/404.html`, not answer 200), and the cache headers for HTML, `/assets/**`, the OG image, and the three generated files stay in.
+- **Gaps left on purpose:** no `/pricing.md`, because the catalog is App Check-gated with no static public dump to publish; no per-model pages, which would need a router or prerender step plus unique copy per page.
 
 ## Deployment
 

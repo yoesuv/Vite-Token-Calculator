@@ -3,6 +3,7 @@ import { Box, ChakraProvider, Theme } from '@chakra-ui/react'
 import AppHeader from './components/AppHeader/AppHeader'
 import { ModelBalanceSection } from './components/ModelBalanceSection/ModelBalanceSection'
 import { ModelPickerSection } from './components/ModelPickerSection/ModelPickerSection'
+import { SeoContent } from './components/SeoContent/SeoContent'
 import { ModelSelectionProvider } from './lib/ModelSelectionProvider'
 import { useModelSelection } from './lib/useModelSelection'
 import {
@@ -140,6 +141,10 @@ function Workspace({
       <Box as="main" className="page-shell">
         <ModelBalanceSection fx={fx} balanceAmount={balance} onBalanceChange={handleBalanceChange} />
         <ModelPickerSection fx={fx} />
+        {/* Crawler- and reader-facing copy: what a token costs and how the
+            estimate is built. Same source as the injected HTML shell and the
+            page's FAQ structured data. */}
+        <SeoContent />
       </Box>
     </>
   )
