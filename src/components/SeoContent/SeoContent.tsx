@@ -24,30 +24,28 @@ export const SeoContent = memo(function SeoContent() {
 
   return (
     <div className="seo-panel">
-      {seoContent.sections.map((section) => (
-        <section key={section.id} id={section.id} className="seo-block">
-          <h2 className="seo-heading">{section.heading}</h2>
-          {section.paragraphs.map((paragraph) => (
-            <p key={paragraph} className="seo-text">
-              {paragraph}
-            </p>
-          ))}
-          {section.list &&
-            (section.list.ordered ? (
-              <ol className="seo-list">
-                {section.list.items.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ol>
-            ) : (
-              <ul className="seo-list">
-                {section.list.items.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
+      {seoContent.sections.map((section) => {
+        // One element for both list kinds; index keys are safe because the copy is
+        // static and never reordered (and repeated list items are allowed).
+        const List = section.list?.ordered ? "ol" : "ul";
+        return (
+          <section key={section.id} id={section.id} className="seo-block">
+            <h2 className="seo-heading">{section.heading}</h2>
+            {section.paragraphs.map((paragraph) => (
+              <p key={paragraph} className="seo-text">
+                {paragraph}
+              </p>
             ))}
-        </section>
-      ))}
+            {section.list && (
+              <List className="seo-list">
+                {section.list.items.map((item, index) => (
+                  <li key={index}>{item}</li>
+                ))}
+              </List>
+            )}
+          </section>
+        );
+      })}
 
       <section id={FAQ_SECTION_ID} className="seo-block">
         <h2 className="seo-heading">{seoContent.faqHeading}</h2>
@@ -76,7 +74,7 @@ export const SeoContent = memo(function SeoContent() {
         </p>
         <p>
           Source on{" "}
-          <a href={site.author.url} target="_blank" rel="noreferrer noopener">
+          <a href={site.repo} target="_blank" rel="noreferrer noopener">
             {footer.sourceLabel}
           </a>
           .

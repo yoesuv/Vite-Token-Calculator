@@ -4,7 +4,7 @@
  * This module is the single source for the page's title/description, the
  * explanatory sections and FAQ rendered under the calculator
  * (`src/components/SeoContent`), and the JSON-LD + crawler-readable HTML shell
- * the build injects into `index.html` (`vite/seoPlugin.ts`). One source means
+ * the build injects into `index.html` (`seoPlugin.ts`). One source means
  * the visible text, the structured data, and the pre-hydration HTML can never
  * disagree — the mismatch Google's structured-data policy penalises.
  *
@@ -81,7 +81,7 @@ export const seoContent: SeoPageContent = {
     'A free, no-signup calculator that shows how many AI model tokens a balance buys, using live per-million-token input, output, and cache-read prices in IDR and USD.',
   /** ISO date of the last substantive copy change (drives dateModified). */
   lastReviewed: '2026-12-07',
-  /** Rendered as a "Reviewed" line and repeated in JSON-LD `featureList`. */
+  /** Published only in the JSON-LD `featureList`; not rendered as visible copy. */
   features: [
     `Compare up to ${MAX_SELECTED} AI models side by side`,
     'Prices per 1M input, output, and cache-read tokens',

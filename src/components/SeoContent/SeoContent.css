@@ -87,6 +87,12 @@
   text-underline-offset: 2px;
 }
 
+/* Chakra's preflight zeroes paragraph margins, so the two footer lines need
+   their own spacing. */
+.seo-foot p + p {
+  margin-top: 6px;
+}
+
 .seo-foot a:focus-visible {
   outline: 2px solid var(--chakra-colors-accent);
   outline-offset: 2px;

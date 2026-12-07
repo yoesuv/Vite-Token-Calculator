@@ -7,23 +7,67 @@
     <meta name="robots" content="noindex, follow" />
     <title>Page not found — Token Calculator</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      // Honour the theme the visitor stored in the app (the same `theme` key the
+      // bootstrap in index.html reads). With nothing stored, the media query
+      // below follows the OS; with storage blocked, it is the fallback too.
+      try {
+        const stored = localStorage.getItem('theme')
+        if (stored === 'dark' || stored === 'light') {
+          document.documentElement.classList.add(stored)
+        }
+      } catch {
+        // Storage blocked: the prefers-color-scheme fallback still applies.
+      }
+    </script>
     <style>
+      /* The same self-hosted files the app uses (public/fonts), so this page is a
+         cache hit instead of a third-party request on an error path. */
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        font-style: normal;
+        font-weight: 400 800;
+        font-display: swap;
+        src: url('/fonts/plus-jakarta-sans-latin-var.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'DM Mono';
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url('/fonts/dm-mono-latin-400.woff2') format('woff2');
+      }
       :root {
-        color-scheme: light dark;
+        color-scheme: light;
         --bg: #f7f6f2;
         --fg: #24231f;
         --muted: #706e68;
         --accent: #bf3652;
         --border: #e4e1da;
+        /* Text on an accent-filled button. Dark accent is light, so it needs ink. */
+        --btn-fg: #fff;
       }
+      /* Dark tokens appear twice: once for the OS preference (nothing stored) and
+         once for a stored choice, which the script applies as a class. */
       @media (prefers-color-scheme: dark) {
-        :root {
+        :root:not(.light) {
+          color-scheme: dark;
           --bg: #191816;
           --fg: #eceae4;
           --muted: #9c9992;
           --accent: #ff788d;
           --border: #2f2d29;
+          --btn-fg: #191816;
         }
+      }
+      :root.dark {
+        color-scheme: dark;
+        --bg: #191816;
+        --fg: #eceae4;
+        --muted: #9c9992;
+        --accent: #ff788d;
+        --border: #2f2d29;
+        --btn-fg: #191816;
       }
       * { box-sizing: border-box; }
       body {
@@ -59,16 +103,12 @@
         padding: 10px 16px;
         border-radius: 6px;
         background: var(--accent);
-        color: #fff;
+        color: var(--btn-fg);
         font-size: 14px;
         font-weight: 600;
         text-decoration: none;
       }
       a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-      /* Dark-mode accent (#ff788d) cannot carry white text at 4.5:1; use ink. */
-      @media (prefers-color-scheme: dark) {
-        a { color: #191816; }
-      }
     </style>
   </head>
   <body>

@@ -87,7 +87,7 @@ npm run build && firebase deploy --only hosting   # Hosting serves dist/
 
 `firebase.json`, `.firebaserc`, and `.firebase` are gitignored, so the hosting config — including the CSP and the rest of the security headers — lives outside the repo. Copy it in or recreate it before deploying, otherwise the header guards in `npm test` silently skip.
 
-One coupling to respect: the CSP authorizes the inline theme bootstrap in `index.html` by SHA-256 hash, so changing that script without updating the header leaves the deployed site painting light until Chakra restores the stored color mode. It also has to allow `font-src 'self'` for the self-hosted fonts and each endpoint listed in `connect-src` — rerun `grep -rn "https://" src/lib src/config index.html` before adding one.
+One coupling to respect: the CSP authorizes the inline theme bootstrap in `index.html` **and the one in `public/404.html`** by SHA-256 hash, so changing either script without updating the header leaves the deployed site painting light until Chakra restores the stored color mode (and the error page ignoring the stored theme). It also has to allow `font-src 'self'` for the self-hosted fonts and each endpoint listed in `connect-src` — rerun `grep -rn "https://" src/lib src/config index.html public/404.html` before adding one.
 
 The About popover prints the app version, injected at build time from `package.json` as `__APP_VERSION__` (see `vite.config.ts`), so bump `version` when you ship.
 

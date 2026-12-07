@@ -44,6 +44,14 @@ describe('site config', () => {
     expect(absoluteUrl('/sitemap.xml')).toBe(`${site.url}/sitemap.xml`)
     expect(absoluteUrl('sitemap.xml')).toBe(`${site.url}/sitemap.xml`)
   })
+
+  it('describes the social image once, where the crawlers read it', () => {
+    // OG width/height have to match the committed PNG, so they live in site.ts
+    // next to the path instead of being restated in the markup.
+    expect(site.imageWidth).toBeGreaterThan(0)
+    expect(site.imageHeight).toBeGreaterThan(0)
+    expect(site.repo).toMatch(/^https:\/\/github\.com\/[^/]+\/[^/]+$/)
+  })
 })
 
 describe('escapeHtml', () => {
@@ -74,8 +82,8 @@ describe('renderHeadTags', () => {
       expect(head).toContain(`property="${property}"`)
     }
     expect(head).toContain(`content="${site.url}/og-image.png"`)
-    expect(head).toContain('content="1200"')
-    expect(head).toContain('content="630"')
+    expect(head).toContain(`content="${site.imageWidth}"`)
+    expect(head).toContain(`content="${site.imageHeight}"`)
     expect(head).toContain('name="twitter:card" content="summary_large_image"')
   })
 
@@ -137,6 +145,11 @@ describe('renderStaticShell', () => {
     expect(shell).toContain(escapeHtml(seoContent.footer.reviewNote))
     expect(shell).toContain(escapeHtml(seoContent.footer.reportLabel))
     expect(shell).toContain(escapeHtml(seoContent.footer.sourceLabel))
+  })
+
+  it('links the source repository, not the author profile', () => {
+    expect(shell).toContain(`href="${site.repo}"`)
+    expect(shell).not.toContain(`href="${site.author.url}"`)
   })
 
   it('includes each answer as crawlable text, not just headings', () => {
