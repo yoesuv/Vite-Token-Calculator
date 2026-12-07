@@ -5,10 +5,12 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f7f6f2" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#191816" media="(prefers-color-scheme: dark)" />
+    <!-- One tag, rewritten by the bootstrap below: a media-query pair would track
+         the OS even when the visitor stored the opposite choice in the app. -->
+    <meta name="theme-color" content="#f7f6f2" />
     <link rel="manifest" href="/site.webmanifest" />
-    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <!-- iOS ignores SVG touch icons, so this has to be raster (180×180). -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
     <!-- Fonts are self-hosted (@font-face in src/index.css, files in
          public/fonts): no third-party stylesheet can block the first paint. -->
@@ -27,6 +29,9 @@
           : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
         document.documentElement.classList.toggle('dark', theme === 'dark')
         document.documentElement.style.colorScheme = theme
+        // Keep browser chrome on the same theme the app is painting.
+        const themeColor = document.querySelector('meta[name="theme-color"]')
+        if (themeColor) themeColor.setAttribute('content', theme === 'dark' ? '#191816' : '#f7f6f2')
       } catch {
         let dark = false
         try {
@@ -37,6 +42,8 @@
         }
         document.documentElement.classList.toggle('dark', dark)
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+        const themeColor = document.querySelector('meta[name="theme-color"]')
+        if (themeColor) themeColor.setAttribute('content', dark ? '#191816' : '#f7f6f2')
       }
     </script>
     <style>

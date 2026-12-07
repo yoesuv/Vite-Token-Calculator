@@ -3,7 +3,7 @@
  * outside React: the pre-hydration HTML shell injected into `index.html`, the
  * JSON-LD graph, `robots.txt`, `sitemap.xml`, and `llms.txt`.
  *
- * Kept free of Vite, Node, and React imports so `vite/seoPlugin.ts` can call it
+ * Kept free of Vite, Node, and React imports so `seoPlugin.ts` can call it
  * during the build, `src/components/SeoContent` can reuse the shared formatters,
  * and `src/tests/seo.test.ts` can exercise it without a bundler.
  */
@@ -110,7 +110,7 @@ ${content.faqs.map(renderFaq).join('\n')}
 </section>
 <footer class="seo-shell-foot">
   <p>Copy reviewed ${reviewedTimeTag(content.lastReviewed)}. ${escapeHtml(content.footer.reviewNote)} — <a href="${escapeHtml(site.issues)}">${escapeHtml(content.footer.reportLabel)}</a>.</p>
-  <p>Source on <a href="${escapeHtml(site.author.url)}">${escapeHtml(content.footer.sourceLabel)}</a>.</p>
+  <p>Source on <a href="${escapeHtml(site.repo)}">${escapeHtml(content.footer.sourceLabel)}</a>.</p>
 </footer>
   </main>
 </div>`
@@ -178,8 +178,8 @@ export const renderStructuredData = (content: SeoPageContent): string => {
  * the markers this replaces.
  */
 export const renderHeadTags = (content: SeoPageContent): string => {
-  const url = absoluteUrl()
-  const image = absoluteUrl(site.image)
+  const url = escapeHtml(absoluteUrl())
+  const image = escapeHtml(absoluteUrl(site.image))
   return `<title>${escapeHtml(content.title)}</title>
 <meta name="description" content="${escapeHtml(content.description)}" />
 <link rel="canonical" href="${url}" />
@@ -191,8 +191,8 @@ export const renderHeadTags = (content: SeoPageContent): string => {
 <meta property="og:url" content="${url}" />
 <meta property="og:image" content="${image}" />
 <meta property="og:image:type" content="image/png" />
-<meta property="og:image:width" content="1200" />
-<meta property="og:image:height" content="630" />
+<meta property="og:image:width" content="${site.imageWidth}" />
+<meta property="og:image:height" content="${site.imageHeight}" />
 <meta property="og:image:alt" content="${escapeHtml(site.imageAlt)}" />
 <meta property="og:locale" content="${escapeHtml(site.locale)}" />
 <meta name="twitter:card" content="summary_large_image" />
@@ -241,7 +241,7 @@ Sitemap: ${absoluteUrl('sitemap.xml')}
 export const renderSitemapXml = (): string => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>${absoluteUrl()}</loc>
+    <loc>${escapeHtml(absoluteUrl())}</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
