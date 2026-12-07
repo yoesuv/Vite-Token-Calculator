@@ -1,6 +1,9 @@
-/* Fonts (families are exposed as Chakra font tokens in src/theme.ts). */
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-
+/*
+ * Font faces are requested in index.html (preconnect + stylesheet link), not
+ * with an @import here: an @import only starts after this bundled stylesheet has
+ * downloaded and parsed, which delays the font request and the first render.
+ * Families are exposed as Chakra font tokens in src/theme.ts.
+ */
 /*
  * Pre-paint fallbacks — Chakra's token CSS is injected at runtime by
  * ChakraProvider, so these static rules keep the very first paint correct

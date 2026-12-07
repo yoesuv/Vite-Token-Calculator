@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- A not-found page has nothing to rank for; keep it out of the index. -->
+    <meta name="robots" content="noindex, follow" />
+    <title>Page not found — Token Calculator</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f7f6f2;
+        --fg: #24231f;
+        --muted: #706e68;
+        --accent: #bf3652;
+        --border: #e4e1da;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #191816;
+          --fg: #eceae4;
+          --muted: #9c9992;
+          --accent: #ff788d;
+          --border: #2f2d29;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        line-height: 1.6;
+      }
+      main {
+        width: 100%;
+        max-width: 460px;
+        padding: 32px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--fg) 3%, var(--bg));
+      }
+      .code {
+        font-family: 'DM Mono', ui-monospace, monospace;
+        font-size: 12px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      h1 { margin: 8px 0 12px; font-size: 24px; letter-spacing: -0.3px; }
+      p { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+      a {
+        display: inline-block;
+        padding: 10px 16px;
+        border-radius: 6px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+      /* Dark-mode accent (#ff788d) cannot carry white text at 4.5:1; use ink. */
+      @media (prefers-color-scheme: dark) {
+        a { color: #191816; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="code">404</p>
+      <h1>That page doesn’t exist</h1>
+      <p>The calculator lives on a single page. Everything it does — the balance input, the model comparison, the FAQ — is there.</p>
+      <a href="/">Go to the calculator</a>
+    </main>
+  </body>
+</html>
