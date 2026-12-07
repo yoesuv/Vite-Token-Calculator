@@ -9,6 +9,7 @@
  */
 import type { SeoFaq, SeoPageContent, SeoSection } from './seoContent.ts'
 import { absoluteUrl, site } from '../config/site.ts'
+import { DEFAULT_USAGE_MIX } from '../lib/pricing.ts'
 
 /** HTML-escape a value about to be interpolated into markup or an attribute. */
 export const escapeHtml = (value: string): string =>
@@ -32,17 +33,34 @@ export const escapeHtml = (value: string): string =>
  * as `dateModified`, so the visible and structured dates are the same string of
  * origin — Google's guidance on byline dates asks for exactly that.
  */
+const reviewedDateFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
 export const formatReviewedDate = (isoDate: string): string =>
-  new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${isoDate}T00:00:00Z`))
+  reviewedDateFormat.format(new Date(`${isoDate}T00:00:00Z`))
 
 /** `<time datetime>` plus the readable date, shared by both renderers. */
 export const reviewedTimeTag = (isoDate: string): string =>
   `<time datetime="${escapeHtml(isoDate)}">${escapeHtml(formatReviewedDate(isoDate))}</time>`
+
+/** Anchor of the FAQ block, referenced by the JSON-LD `@id` and the page links. */
+export const FAQ_SECTION_ID = 'faq'
+
+/**
+ * Duplicate ids would break the `#faq` anchor and make the JSON-LD `@id`
+ * ambiguous, so a collision fails the build instead of shipping.
+ */
+const assertUniqueAnchors = (content: SeoPageContent): void => {
+  const ids = [...content.sections.map((section) => section.id), FAQ_SECTION_ID]
+  const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))]
+  if (duplicates.length > 0) {
+    throw new Error(`seoContent has duplicate section id(s): ${duplicates.join(', ')}`)
+  }
+}
 
 const renderSection = (section: SeoSection): string => {
   const paragraphs = section.paragraphs
@@ -76,8 +94,9 @@ const renderFaq = (faq: SeoFaq, index: number): string =>
  * calculator (both read `seoContent`), so there is no cloaked variant: a crawler
  * and a visitor see one set of words.
  */
-export const renderStaticShell = (content: SeoPageContent): string =>
-  `<div class="seo-shell">
+export const renderStaticShell = (content: SeoPageContent): string => {
+  assertUniqueAnchors(content)
+  return `<div class="seo-shell">
   <header class="seo-shell-intro">
     <h1>${escapeHtml(content.h1)}</h1>
     <p>${escapeHtml(content.lede)}</p>
@@ -85,15 +104,17 @@ export const renderStaticShell = (content: SeoPageContent): string =>
   </header>
   <main>
 ${content.sections.map(renderSection).join('\n')}
-<section id="faq">
-  <h2>Frequently asked questions</h2>
+<section id="${FAQ_SECTION_ID}">
+  <h2>${escapeHtml(content.faqHeading)}</h2>
 ${content.faqs.map(renderFaq).join('\n')}
 </section>
 <footer class="seo-shell-foot">
-  <p>Copy reviewed ${reviewedTimeTag(content.lastReviewed)}. Prices are collected manually and may lag a provider change — <a href="${escapeHtml(site.issues)}">report an outdated price</a>.</p>
+  <p>Copy reviewed ${reviewedTimeTag(content.lastReviewed)}. ${escapeHtml(content.footer.reviewNote)} — <a href="${escapeHtml(site.issues)}">${escapeHtml(content.footer.reportLabel)}</a>.</p>
+  <p>Source on <a href="${escapeHtml(site.author.url)}">${escapeHtml(content.footer.sourceLabel)}</a>.</p>
 </footer>
   </main>
 </div>`
+}
 
 /**
  * JSON-LD graph: one `WebApplication` node (what the page is, that it is free,
@@ -260,8 +281,45 @@ Last copy review: ${content.lastReviewed}
 
 - Prices are US cents per 1M tokens across three rates: input, output, and cache
   read. A row without a cache rate means cache reads are not billed separately.
-- The default usage blend is 65% cache read, 25% input, 10% output.
+- The default usage blend is ${DEFAULT_USAGE_MIX.cache}% cache read,
+  ${DEFAULT_USAGE_MIX.input}% input, ${DEFAULT_USAGE_MIX.output}% output.
 - Prices and FX rates are fetched from the app's catalog at load; there is no
   public bulk export to cite yet.
 - Outdated prices can be reported at ${site.issues}
 `
+
+/** Markers `index.html` carries for the two injected fragments. */
+export const SEO_HEAD_MARKER = '<!--seo:head-->'
+export const SEO_SHELL_MARKER = '<!--seo:static-shell-->'
+
+export type GeneratedFile = { body: string; mime: string }
+
+/**
+ * The crawler-facing files the build (and the dev server) serves from the site
+ * root. Rendered from `site`/`seoContent` so the published host can never
+ * disagree with the canonical URL in the head.
+ */
+export const renderCrawlerFiles = (content: SeoPageContent): Record<string, GeneratedFile> => ({
+  'robots.txt': { body: renderRobotsTxt(), mime: 'text/plain; charset=utf-8' },
+  'sitemap.xml': { body: renderSitemapXml(), mime: 'application/xml; charset=utf-8' },
+  'llms.txt': { body: renderLlmsTxt(content), mime: 'text/plain; charset=utf-8' },
+})
+
+/**
+ * Fills the two markers in `index.html` with the head tags and the static shell.
+ *
+ * Throws when a marker is gone: failing the build beats shipping a page whose
+ * crawler-visible content silently vanished in a refactor.
+ */
+export const injectSeoFragments = (html: string, content: SeoPageContent): string => {
+  const missing = [SEO_HEAD_MARKER, SEO_SHELL_MARKER].filter((marker) => !html.includes(marker))
+  if (missing.length > 0) {
+    throw new Error(`index.html is missing SEO marker(s): ${missing.join(', ')}`)
+  }
+  // Replacer functions, never replacement strings: `String.replace` would read
+  // `$$`, `$&`, `` $` `` and `$'` inside the rendered HTML as substitution
+  // patterns, and the copy is full of dollar amounts.
+  return html
+    .replace(SEO_HEAD_MARKER, () => renderHeadTags(content))
+    .replace(SEO_SHELL_MARKER, () => renderStaticShell(content))
+}

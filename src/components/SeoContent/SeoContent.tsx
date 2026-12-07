@@ -1,5 +1,6 @@
+import { memo } from "react";
 import { seoContent } from "../../content/seoContent";
-import { formatReviewedDate } from "../../content/seoRender";
+import { FAQ_SECTION_ID, formatReviewedDate } from "../../content/seoRender";
 import { site } from "../../config/site";
 import "./SeoContent.css";
 
@@ -13,8 +14,14 @@ import "./SeoContent.css";
  * ask. The text comes from `src/content/seoContent.ts`, which the build also
  * renders into the pre-hydration HTML and the JSON-LD, so the words a visitor
  * reads, the words a crawler indexes, and the structured data always match.
+ *
+ * Memoised on purpose: it takes no props and only reads module constants, while
+ * its parent re-renders on every balance keystroke, currency switch, and catalog
+ * arrival.
  */
-export function SeoContent() {
+export const SeoContent = memo(function SeoContent() {
+  const { footer } = seoContent;
+
   return (
     <div className="seo-panel">
       {seoContent.sections.map((section) => (
@@ -42,8 +49,8 @@ export function SeoContent() {
         </section>
       ))}
 
-      <section id="faq" className="seo-block">
-        <h2 className="seo-heading">Frequently asked questions</h2>
+      <section id={FAQ_SECTION_ID} className="seo-block">
+        <h2 className="seo-heading">{seoContent.faqHeading}</h2>
         {/* Question/answer pairs, not a <dl>: the answers are full sentences and
             the headings give an extractor the boundary between one answer and
             the next. */}
@@ -61,20 +68,20 @@ export function SeoContent() {
           <time dateTime={seoContent.lastReviewed}>
             {formatReviewedDate(seoContent.lastReviewed)}
           </time>
-          . Prices are collected manually and can lag a provider change —{" "}
+          . {footer.reviewNote} —{" "}
           <a href={site.issues} target="_blank" rel="noreferrer noopener">
-            report an outdated price
+            {footer.reportLabel}
           </a>
           .
         </p>
         <p>
           Source on{" "}
           <a href={site.author.url} target="_blank" rel="noreferrer noopener">
-            GitHub
+            {footer.sourceLabel}
           </a>
           .
         </p>
       </footer>
     </div>
   );
-}
+});
