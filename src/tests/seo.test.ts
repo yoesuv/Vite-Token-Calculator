@@ -1,15 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { absoluteUrl, site } from '../config/site'
 import { seoContent } from '../content/seoContent'
+import { DEFAULT_USAGE_MIX } from '../lib/pricing'
 import {
+  FAQ_SECTION_ID,
   escapeHtml,
   formatReviewedDate,
+  injectSeoFragments,
+  renderCrawlerFiles,
   renderHeadTags,
   renderLlmsTxt,
   renderRobotsTxt,
   renderSitemapXml,
   renderStaticShell,
   renderStructuredData,
+  SEO_HEAD_MARKER,
+  SEO_SHELL_MARKER,
 } from '../content/seoRender'
 
 /**
@@ -121,7 +127,16 @@ describe('renderStaticShell', () => {
       expect(shell).toContain(`id="${section.id}"`)
       expect(shell).toContain(`<h2>${section.heading}</h2>`)
     }
-    expect(shell).toContain('id="faq"')
+    expect(shell).toContain(`id="${FAQ_SECTION_ID}"`)
+  })
+
+  it('takes the FAQ heading and footer copy from the shared content module', () => {
+    // Both renderers read these strings, so a wording edit cannot leave the
+    // crawler-visible copy describing something else than the app.
+    expect(shell).toContain(`<h2>${escapeHtml(seoContent.faqHeading)}</h2>`)
+    expect(shell).toContain(escapeHtml(seoContent.footer.reviewNote))
+    expect(shell).toContain(escapeHtml(seoContent.footer.reportLabel))
+    expect(shell).toContain(escapeHtml(seoContent.footer.sourceLabel))
   })
 
   it('includes each answer as crawlable text, not just headings', () => {
@@ -141,6 +156,15 @@ describe('renderStaticShell', () => {
 })
 
 describe('crawler files', () => {
+  it('maps each generated file to a body and a mime type', () => {
+    const files = renderCrawlerFiles(seoContent)
+    expect(Object.keys(files).sort()).toEqual(['llms.txt', 'robots.txt', 'sitemap.xml'])
+    expect(files['robots.txt'].mime).toContain('text/plain')
+    expect(files['llms.txt'].mime).toContain('text/plain')
+    expect(files['sitemap.xml'].mime).toContain('application/xml')
+    expect(files['llms.txt'].body).toBe(renderLlmsTxt(seoContent))
+  })
+
   it('robots.txt allows every crawler and points at the sitemap', () => {
     const robots = renderRobotsTxt()
     expect(robots).toContain('User-agent: *\nAllow: /')
@@ -165,12 +189,58 @@ describe('crawler files', () => {
     expect(llms.match(/^# /gm)).toHaveLength(1)
     expect(llms).toContain(`${site.url}/sitemap.xml`)
   })
+
+  it('llms.txt states the blend the calculator actually applies', () => {
+    // Derived from DEFAULT_USAGE_MIX: a change to the real default must not
+    // leave the published brief describing the old one.
+    const llms = renderLlmsTxt(seoContent)
+    expect(llms).toContain(`${DEFAULT_USAGE_MIX.cache}% cache read`)
+    expect(llms).toContain(`${DEFAULT_USAGE_MIX.input}% input`)
+    expect(llms).toContain(`${DEFAULT_USAGE_MIX.output}% output`)
+  })
+})
+
+describe('injectSeoFragments', () => {
+  const template = `<head>${SEO_HEAD_MARKER}</head><div id="root">${SEO_SHELL_MARKER}</div>`
+
+  it('replaces both markers exactly once', () => {
+    const html = injectSeoFragments(template, seoContent)
+    expect(html).not.toContain(SEO_HEAD_MARKER)
+    expect(html).not.toContain(SEO_SHELL_MARKER)
+    expect(html).toContain(`<title>${escapeHtml(seoContent.title)}</title>`)
+    expect(html).toContain(`<h1>${escapeHtml(seoContent.h1)}</h1>`)
+  })
+
+  it('inserts dollar amounts verbatim (`$$`, `$&` are not substitutions)', () => {
+    const tricky = {
+      ...seoContent,
+      lede: "Rates sit at $0.15 and $15; $$ doubling, $& matched, $` prefix and $' suffix.",
+    }
+    const html = injectSeoFragments(template, tricky)
+    // As a replacement *string* these would collapse to `$`, the marker, and the
+    // surrounding text — the copy is full of dollar amounts, so it must not.
+    expect(html).toContain(escapeHtml(tricky.lede))
+  })
+
+  it('fails loudly when a marker is missing', () => {
+    expect(() => injectSeoFragments('<div id="root"></div>', seoContent)).toThrow(
+      /missing SEO marker/,
+    )
+  })
 })
 
 describe('content quality guardrails', () => {
   it('uses unique anchors', () => {
-    const ids = [...seoContent.sections.map((s) => s.id), 'faq']
+    const ids = [...seoContent.sections.map((s) => s.id), FAQ_SECTION_ID]
     expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('refuses to render when a section collides with the FAQ anchor', () => {
+    const colliding = {
+      ...seoContent,
+      sections: [{ ...seoContent.sections[0], id: FAQ_SECTION_ID }],
+    }
+    expect(() => renderStaticShell(colliding)).toThrow(/duplicate section id/)
   })
 
   it('keeps every FAQ answer short enough to be quoted on its own', () => {

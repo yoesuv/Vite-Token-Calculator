@@ -15,7 +15,13 @@
  *   `src/lib/modelCatalog.ts`). No invented statistics.
  * - Update `lastReviewed` only when the copy itself changes — it feeds both the
  *   visible date and `dateModified` in the JSON-LD.
+ *
+ * Explicit `.ts` extensions: this module is also imported by the build-time
+ * plugin (`seoPlugin.ts` → `seoRender.ts`), which is type-checked under
+ * `tsconfig.node.json` (NodeNext, where extensionless specifiers do not resolve).
  */
+import { MAX_SELECTED } from '../lib/modelCatalog.ts'
+import { DEFAULT_USAGE_MIX } from '../lib/pricing.ts'
 
 export type SeoListItem = { ordered?: boolean; items: string[] }
 
@@ -39,8 +45,22 @@ export type SeoPageContent = {
   lastReviewed: string
   features: string[]
   sections: SeoSection[]
+  faqHeading: string
   faqs: SeoFaq[]
+  /** Footer wording, shared with the pre-hydration shell so the two cannot drift. */
+  footer: {
+    reviewNote: string
+    reportLabel: string
+    sourceLabel: string
+  }
 }
+
+/**
+ * The three-rate blend, named once. `DEFAULT_USAGE_MIX` is what the calculator
+ * actually applies (`src/lib/pricing.ts`), so the prose cannot describe a mix the
+ * app no longer uses.
+ */
+const blend = DEFAULT_USAGE_MIX
 
 export const seoContent: SeoPageContent = {
   /**
@@ -63,7 +83,7 @@ export const seoContent: SeoPageContent = {
   lastReviewed: '2026-12-07',
   /** Rendered as a "Reviewed" line and repeated in JSON-LD `featureList`. */
   features: [
-    'Compare up to five AI models side by side',
+    `Compare up to ${MAX_SELECTED} AI models side by side`,
     'Prices per 1M input, output, and cache-read tokens',
     'Adjustable cache-read, input, and output usage mix',
     'Coverage estimate per model for an entered budget',
@@ -77,7 +97,7 @@ export const seoContent: SeoPageContent = {
       paragraphs: [
         'A token is the unit of text an AI model reads, writes, and bills for. In English it works out to roughly four characters, or about three-quarters of a word, so 1,000 tokens is close to 750 words. Code and non-Latin scripts usually need more tokens for the same visible text.',
         'Providers publish prices per million tokens in three separate rates: input (the text you send), output (the text the model generates), and cache read (re-serving a prompt prefix the provider has already stored). Output is almost always the most expensive of the three, so a model that wins on input price does not automatically win on a real workload.',
-        'A useful estimate therefore prices a mix, not a single rate. Token Calculator blends the three rates at the shares you set — 65% cache read, 25% input, and 10% output by default — then divides your balance by that blended price.',
+        `A useful estimate therefore prices a mix, not a single rate. Token Calculator blends the three rates at the shares you set — ${blend.cache}% cache read, ${blend.input}% input, and ${blend.output}% output by default — then divides your balance by that blended price.`,
       ],
     },
     {
@@ -91,7 +111,7 @@ export const seoContent: SeoPageContent = {
         ordered: true,
         items: [
           'Enter your balance in rupiah or US dollars. The placeholder is about one US dollar at the live rate.',
-          'Select up to five models from the catalog to compare.',
+          `Select up to ${MAX_SELECTED} models from the catalog to compare.`,
           'Open the usage composition dialog to set the cache-read, input, and output shares of your workload.',
           'Read the coverage figure per model: how many tokens your balance buys at that blend.',
         ],
@@ -107,6 +127,7 @@ export const seoContent: SeoPageContent = {
       ],
     },
   ],
+  faqHeading: 'Frequently asked questions',
   faqs: [
     {
       question: 'What is a token in an AI model?',
@@ -149,4 +170,9 @@ export const seoContent: SeoPageContent = {
         'Rupiah (IDR) and US dollar (USD). Prices are converted with the exchange rate the catalog publishes, falling back to a fixed per-USD figure for each currency while no live rate is available.',
     },
   ],
+  footer: {
+    reviewNote: 'Prices are collected manually and can lag a provider change',
+    reportLabel: 'report an outdated price',
+    sourceLabel: 'GitHub',
+  },
 }

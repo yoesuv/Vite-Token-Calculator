@@ -75,7 +75,8 @@ Rules that keep it honest:
 - **Copy edits** go in `src/content/seoContent.ts`. Bump `lastReviewed` only for a substantive change — it is both the visible date and `dateModified`, and `seo.test.ts` fails on a fake or future date.
 - **Custom domain** is a one-line change to `site.url` in `src/config/site.ts`; every absolute URL derives from it.
 - **No invented numbers.** Each figure in the copy is arithmetic shown in the answer or a constant in the code (`DEFAULT_USAGE_MIX`, `MAX_SELECTED`, `CURRENCIES`).
-- **`firebase.json` is gitignored**, so re-apply two things if you recreate it: the catch-all `**` → `/index.html` rewrite stays out (unknown paths should 404 from `public/404.html`, not answer 200), and the cache headers for HTML, `/assets/**`, the OG image, and the three generated files stay in.
+- **`firebase.json` is gitignored**, so re-apply two things if you recreate it: the catch-all `**` → `/index.html` rewrite stays out (unknown paths should 404 from `public/404.html`, not answer 200), and the cache headers for HTML, `/assets/**`, `/fonts/**`, the OG image, and the three generated files stay in.
+- **Fonts are self-hosted** (`src/index.css` `@font-face` → `public/fonts/`): the latin subsets of Plus Jakarta Sans (variable, 400–800) and DM Mono, taken from Google Fonts, both under the SIL Open Font License. Nothing loads from a font CDN, so no third-party stylesheet can block the first paint — which the pre-hydration shell depends on. A Content-Security-Policy for the deployed host must therefore allow `font-src 'self'` rather than `fonts.gstatic.com`.
 - **Gaps left on purpose:** no `/pricing.md`, because the catalog is App Check-gated with no static public dump to publish; no per-model pages, which would need a router or prerender step plus unique copy per page.
 
 ## Deployment
@@ -86,7 +87,7 @@ npm run build && firebase deploy --only hosting   # Hosting serves dist/
 
 `firebase.json`, `.firebaserc`, and `.firebase` are gitignored, so the hosting config — including the CSP and the rest of the security headers — lives outside the repo. Copy it in or recreate it before deploying, otherwise the header guards in `npm test` silently skip.
 
-One coupling to respect: the CSP authorizes the inline theme bootstrap in `index.html` by SHA-256 hash, so changing that script without updating the header leaves the deployed site painting light until Chakra restores the stored color mode. `src/tests/securityHeaders.test.ts` is the canonical list of both that hash and the `connect-src` origins — read its header comment before adding an endpoint.
+One coupling to respect: the CSP authorizes the inline theme bootstrap in `index.html` by SHA-256 hash, so changing that script without updating the header leaves the deployed site painting light until Chakra restores the stored color mode. It also has to allow `font-src 'self'` for the self-hosted fonts and each endpoint listed in `connect-src` — rerun `grep -rn "https://" src/lib src/config index.html` before adding one.
 
 The About popover prints the app version, injected at build time from `package.json` as `__APP_VERSION__` (see `vite.config.ts`), so bump `version` when you ship.
 

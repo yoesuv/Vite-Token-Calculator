@@ -2,7 +2,9 @@
 // derivation, and the display fields the UI derives from it. Kept free of
 // transport imports (Firebase is loaded by models.ts) so these rules can be
 // exercised on their own.
-import { isSupportedCurrency, isUsableRate, type Currency, type ExchangeRates } from './pricing'
+// Explicit `.ts` extension: `seoContent.ts` imports this module from the
+// build-time plugin graph too, which is checked under `tsconfig.node.json`.
+import { isSupportedCurrency, isUsableRate, type Currency, type ExchangeRates } from './pricing.ts'
 
 /** Firestore timestamp shape returned by the API (`released` and `cutoff`). */
 export type ApiTimestamp = { _seconds: number; _nanoseconds: number }

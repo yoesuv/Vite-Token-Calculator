@@ -19,58 +19,33 @@
  * module stays deterministic and testable. If the app ever grows routes, the
  * honest upgrade is a real prerender step — not more markers here.
  *
- * The generated files are served by the dev server too, so `npm run dev`
- * previews exactly what production serves.
+ * The rendering itself lives in `src/content/seoRender.ts`; this file is only the
+ * Vite plumbing, and the generated files are served by the dev server too so
+ * `npm run dev` previews exactly what production serves.
  */
 import type { Plugin } from 'vite'
 import { seoContent } from './src/content/seoContent.ts'
-import {
-  renderHeadTags,
-  renderLlmsTxt,
-  renderRobotsTxt,
-  renderSitemapXml,
-  renderStaticShell,
-} from './src/content/seoRender.ts'
-
-/** Markers left in `index.html` for the two injected fragments. */
-const HEAD_MARKER = '<!--seo:head-->'
-const STATIC_SHELL_MARKER = '<!--seo:static-shell-->'
-
-type GeneratedFile = { body: string; mime: string }
+import { injectSeoFragments, renderCrawlerFiles } from './src/content/seoRender.ts'
 
 export function seoPlugin(): Plugin {
   // Rendered once per build: the copy is static, so every consumer gets the
   // identical text (and the tests can assert on the same functions).
-  const files: Record<string, GeneratedFile> = {
-    'robots.txt': { body: renderRobotsTxt(), mime: 'text/plain; charset=utf-8' },
-    'sitemap.xml': { body: renderSitemapXml(), mime: 'application/xml; charset=utf-8' },
-    'llms.txt': { body: renderLlmsTxt(seoContent), mime: 'text/plain; charset=utf-8' },
-  }
+  const files = renderCrawlerFiles(seoContent)
 
   return {
     name: 'token-calculator:seo',
 
     transformIndexHtml: {
       order: 'pre',
-      handler(html) {
-        const missing = [HEAD_MARKER, STATIC_SHELL_MARKER].filter(
-          (marker) => !html.includes(marker),
-        )
-        if (missing.length > 0) {
-          // Failing loudly beats shipping a page whose crawler-visible content
-          // silently vanished because a refactor dropped the marker.
-          throw new Error(`index.html is missing SEO marker(s): ${missing.join(', ')}`)
-        }
-        return html
-          .replace(HEAD_MARKER, renderHeadTags(seoContent))
-          .replace(STATIC_SHELL_MARKER, renderStaticShell(seoContent))
-      },
+      handler: (html) => injectSeoFragments(html, seoContent),
     },
 
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         const path = (request.url ?? '').split('?')[0].replace(/^\/+/, '')
-        const file = files[path]
+        // Own properties only: `/constructor` or `/__proto__` would otherwise
+        // match an inherited key, and `setHeader(…, undefined)` throws.
+        const file = Object.hasOwn(files, path) ? files[path] : undefined
         if (!file) {
           next()
           return

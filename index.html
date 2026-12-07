@@ -10,14 +10,8 @@
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="apple-touch-icon" href="/favicon.svg" />
 
-    <!-- Fonts from <head>, not an @import in index.css: an @import cannot start
-         downloading until the bundled stylesheet has parsed. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-    />
+    <!-- Fonts are self-hosted (@font-face in src/index.css, files in
+         public/fonts): no third-party stylesheet can block the first paint. -->
 
     <!-- Head tags + JSON-LD injected at build by seoPlugin.ts. -->
     <!--seo:head-->
@@ -59,6 +53,11 @@
         line-height: 1.6;
       }
       .dark .seo-shell { color: #eceae4; background: #191816; }
+      /* Contrast-matched to the dark surface: the light-mode #706e68 and #bf3652
+         land at ~3.5:1 and ~3.3:1 here, under the 4.5:1 AA floor for small text.
+         Same values as public/404.html. */
+      .dark .seo-shell .seo-shell-note, .dark .seo-shell-foot { color: #9c9992; }
+      .dark .seo-shell a { color: #ff788d; }
       .seo-shell h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 8px; }
       .seo-shell h2 { font-size: 1.2rem; margin: 32px 0 8px; }
       .seo-shell h3 { font-size: 1rem; margin: 20px 0 4px; }
