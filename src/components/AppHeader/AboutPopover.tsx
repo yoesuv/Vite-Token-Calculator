@@ -3,6 +3,7 @@ import { LuGithub } from "react-icons/lu";
 import { FaXTwitter } from "react-icons/fa6";
 import { SiBuymeacoffee } from "react-icons/si";
 import { projectLinks } from "../../config/projectLinks";
+import { MAX_SELECTED } from "../../lib/modelCatalog";
 import { InfoIcon } from "../icons";
 import "./AboutPopover.css";
 
@@ -10,6 +11,11 @@ import "./AboutPopover.css";
  * Header "About" affordance: an info pill that opens a small popover with the
  * app version, a short blurb, and links to the project's GitHub and X profiles.
  * Self-contained like ModelInfoPopover — the caller only drops it in a layout.
+ *
+ * The blurb is the one place a visitor reads what the app does before trying
+ * it, so it tracks the real feature set: `MAX_SELECTED` is imported rather
+ * than written out, and the privacy sentence matches the promise the FAQ in
+ * `src/content/seoContent.ts` makes (balance stays in the tab).
  */
 export function AboutPopover() {
   return (
@@ -40,18 +46,25 @@ export function AboutPopover() {
                 <strong className="about-pop-title">Token Calculator</strong>
               </Popover.Title>
               <p className="about-pop-text">
-                A pocket calculator for AI pricing: enter your budget in your
-                local currency and see how many tokens it buys across different
-                models — pricing and live FX rates come from a live model
-                catalog, with an adjustable cache/input/output usage mix so the
-                estimate matches how you actually use each model. Everything
-                runs in your browser; no account required.
+                A pocket calculator for AI pricing: enter a balance in rupiah or
+                US dollars and see how many tokens it buys on up to{" "}
+                {MAX_SELECTED} models side by side. Prices come from a live
+                catalog of per-million input, output, and cache-read rates, and
+                the cache/input/output usage mix is adjustable, so the estimate
+                matches how you actually call each model.
               </p>
               <p className="about-pop-text">
-                The data is collected manually from various sources and may be
-                inaccurate or out of date. Please verify any pricing information
-                with the official model provider before making decisions based
-                on it.
+                Each model shows how much of your balance it covers and how it
+                compares with the best pick in the row, and any price can be
+                edited inline for the current session. Everything is calculated
+                in your browser — no account, no API key, and your balance is
+                never sent anywhere.
+              </p>
+              <p className="about-pop-text">
+                The catalog is compiled by hand from provider documentation, so
+                a rate can be inaccurate or out of date. Please verify any
+                pricing information with the official model provider before
+                making decisions based on it.
               </p>
               <p className="about-pop-version">Version {__APP_VERSION__}</p>
               <div className="about-pop-links">
