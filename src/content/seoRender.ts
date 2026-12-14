@@ -28,25 +28,6 @@ export const escapeHtml = (value: string): string =>
     }
   })
 
-/**
- * Human form of `lastReviewed` (ISO `YYYY-MM-DD`). Rendered next to the copy and
- * as `dateModified`, so the visible and structured dates are the same string of
- * origin — Google's guidance on byline dates asks for exactly that.
- */
-const reviewedDateFormat = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-
-export const formatReviewedDate = (isoDate: string): string =>
-  reviewedDateFormat.format(new Date(`${isoDate}T00:00:00Z`))
-
-/** `<time datetime>` plus the readable date, shared by both renderers. */
-export const reviewedTimeTag = (isoDate: string): string =>
-  `<time datetime="${escapeHtml(isoDate)}">${escapeHtml(formatReviewedDate(isoDate))}</time>`
-
 /** Anchor of the FAQ block, referenced by the JSON-LD `@id` and the page links. */
 export const FAQ_SECTION_ID = 'faq'
 
@@ -109,7 +90,7 @@ ${content.sections.map(renderSection).join('\n')}
 ${content.faqs.map(renderFaq).join('\n')}
 </section>
 <footer class="seo-shell-foot">
-  <p>Copy reviewed ${reviewedTimeTag(content.lastReviewed)}. ${escapeHtml(content.footer.reviewNote)} — <a href="${escapeHtml(site.issues)}">${escapeHtml(content.footer.reportLabel)}</a>.</p>
+  <p>${escapeHtml(content.footer.reviewNote)} — <a href="${escapeHtml(site.issues)}">${escapeHtml(content.footer.reportLabel)}</a>.</p>
   <p>${escapeHtml(content.footer.authorNote)}. Source on <a href="${escapeHtml(site.repo)}">${escapeHtml(content.footer.sourceLabel)}</a>.</p>
 </footer>
   </main>
