@@ -42,7 +42,7 @@ function getInitialCurrency(): Currency {
   } catch {
     // Storage may be unavailable in private browsing or restricted environments.
   }
-  return 'IDR'
+  return 'USD'
 }
 
 function App() {
