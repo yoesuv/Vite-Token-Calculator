@@ -49,6 +49,7 @@ export type SeoPageContent = {
   faqs: SeoFaq[]
   /** Footer wording, shared with the pre-hydration shell so the two cannot drift. */
   footer: {
+    authorNote: string
     reviewNote: string
     reportLabel: string
     sourceLabel: string
@@ -68,19 +69,19 @@ export const seoContent: SeoPageContent = {
    * the "what it does" phrase. Keep under ~60 characters so it is not truncated
    * in a result snippet.
    */
-  title: 'Token Calculator — Compare AI Token Costs Per Model',
+  title: 'Token Calculator — Compare AI Token Costs per 1M Tokens',
   /** ~155 characters: the sentence a result snippet should quote. */
   description:
-    'Enter your budget in IDR or USD and see how many tokens it buys across AI models. Compare input, output, and cache-read prices per 1M tokens side by side.',
+    'See how many AI tokens your budget buys. Compare input, output, and cache-read prices per 1M tokens across models in IDR or USD — free, no signup.',
   h1: 'Token Calculator',
   /** Answer-first lede: the definition block an assistant can lift verbatim. */
   lede:
-    'Find out how many AI model tokens your money buys. Enter your balance in your local currency and compare models side by side — no account needed.',
+    'Token Calculator turns a budget into a token count. Enter a balance in rupiah or US dollars and it shows how many tokens each AI model serves at that model’s own input, output, and cache-read prices — no account needed.',
   /** One-line pitch used by llms.txt. */
   summary:
     'A free, no-signup calculator that shows how many AI model tokens a balance buys, using live per-million-token input, output, and cache-read prices in IDR and USD.',
   /** ISO date of the last substantive copy change (drives dateModified). */
-  lastReviewed: '2026-12-07',
+  lastReviewed: '2026-12-14',
   /** Published only in the JSON-LD `featureList`; not rendered as visible copy. */
   features: [
     `Compare up to ${MAX_SELECTED} AI models side by side`,
@@ -95,7 +96,7 @@ export const seoContent: SeoPageContent = {
       id: 'what-a-token-costs',
       heading: 'What a token costs',
       paragraphs: [
-        'A token is the unit of text an AI model reads, writes, and bills for. In English it works out to roughly four characters, or about three-quarters of a word, so 1,000 tokens is close to 750 words. Code and non-Latin scripts usually need more tokens for the same visible text.',
+        'A token is the unit of text an AI model reads, writes, and bills for. In English it works out to roughly four characters, or about three-quarters of a word, so 1,000 tokens is close to 750 words. Code and non-Latin scripts usually need more tokens for the same visible text, which is why a cost estimate starts with a token count rather than a word count.',
         'Providers publish prices per million tokens in three separate rates: input (the text you send), output (the text the model generates), and cache read (re-serving a prompt prefix the provider has already stored). Output is almost always the most expensive of the three, so a model that wins on input price does not automatically win on a real workload.',
         `A useful estimate therefore prices a mix, not a single rate. Token Calculator blends the three rates at the shares you set — ${blend.cache}% cache read, ${blend.input}% input, and ${blend.output}% output by default — then divides your balance by that blended price.`,
       ],
@@ -104,7 +105,7 @@ export const seoContent: SeoPageContent = {
       id: 'how-the-estimate-works',
       heading: 'How the estimate works',
       paragraphs: [
-        'Your balance is converted to US dollars with the exchange rate the model catalog publishes for your currency, then divided by each model’s blended price per million tokens. The result is how many tokens that model can serve before the balance runs out.',
+        'Your balance is converted to US dollars at the exchange rate the model catalog publishes for your currency, then divided by each model’s blended price per million tokens. The result is how many tokens that model can serve before the balance runs out, at the usage mix you chose.',
         'Each selected model also gets a relative usage bar: it compares that slot’s token count with the best slot in the row, so a model that buys twice as many tokens as another draws a bar twice as long.',
       ],
       list: {
@@ -140,6 +141,11 @@ export const seoContent: SeoPageContent = {
         'Roughly 1,300 tokens of plain English, using the common rule of about 0.75 words per token (about four characters per token). Code, JSON, and non-Latin scripts usually need more tokens for the same visible length, and every provider tokenizes differently.',
     },
     {
+      question: 'How much does 1 million tokens cost?',
+      answer:
+        'It depends on the model and on which rate you use. At $0.15 per million input tokens, 1M tokens costs $0.15; at $15 per million it costs $15. Output and cache-read tokens carry their own rates, so compare all three for the model you plan to use.',
+    },
+    {
       question: 'Why does output cost more than input?',
       answer:
         'Generated tokens are produced one at a time, each needing a forward pass over a growing context, while input tokens can be processed in parallel. Providers pass that difference on: output rates are typically several times the input rate for the same model.',
@@ -155,9 +161,19 @@ export const seoContent: SeoPageContent = {
         'At $0.15 per million input tokens, $1 buys about 6.7 million tokens; at $15 per million it buys about 67,000. Set the balance to $1 and the default mix in the calculator to see the figure for every model you select, cache and output rates included.',
     },
     {
+      question: 'Which AI models can I compare?',
+      answer:
+        `Every model the app’s catalog publishes. Select up to ${MAX_SELECTED} at a time and their coverage figures sit side by side. The catalog is updated as providers change their price lists, so a newly listed model appears without a new app release.`,
+    },
+    {
+      question: 'Is the calculator free?',
+      answer:
+        'Yes. It runs in the browser, needs no account or API key, and has no usage limit. The only things it fetches are the public model catalog and the exchange rates the catalog publishes.',
+    },
+    {
       question: 'Are the prices live?',
       answer:
-        'Model prices and exchange rates are fetched from the app’s own catalog on load, so they refresh whenever the catalog is updated. The data is collected manually and can lag a provider change: verify any figure against the official price list before committing budget.',
+        'Prices and exchange rates come from the app’s catalog, which is re-fetched on every page load. The catalog is compiled by hand from provider documentation, so a very recent change can be missing — confirm any figure against the provider’s official price list before committing budget.',
     },
     {
       question: 'Does the calculator store my balance or price edits?',
@@ -171,6 +187,7 @@ export const seoContent: SeoPageContent = {
     },
   ],
   footer: {
+    authorNote: 'Written and maintained by yoesuv',
     reviewNote: 'Prices are collected manually and can lag a provider change',
     reportLabel: 'report an outdated price',
     sourceLabel: 'GitHub',

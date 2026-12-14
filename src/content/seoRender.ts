@@ -110,7 +110,7 @@ ${content.faqs.map(renderFaq).join('\n')}
 </section>
 <footer class="seo-shell-foot">
   <p>Copy reviewed ${reviewedTimeTag(content.lastReviewed)}. ${escapeHtml(content.footer.reviewNote)} — <a href="${escapeHtml(site.issues)}">${escapeHtml(content.footer.reportLabel)}</a>.</p>
-  <p>Source on <a href="${escapeHtml(site.repo)}">${escapeHtml(content.footer.sourceLabel)}</a>.</p>
+  <p>${escapeHtml(content.footer.authorNote)}. Source on <a href="${escapeHtml(site.repo)}">${escapeHtml(content.footer.sourceLabel)}</a>.</p>
 </footer>
   </main>
 </div>`
