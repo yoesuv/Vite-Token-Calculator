@@ -6,7 +6,7 @@
   "scope": "/",
   "display": "minimal-ui",
   "background_color": "#f7f6f2",
-  "theme_color": "#bf3652",
+  "theme_color": "#f7f6f2",
   "categories": ["utilities", "productivity", "developer"],
   "icons": [
     {

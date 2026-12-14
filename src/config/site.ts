@@ -8,7 +8,9 @@
  * one-line change here — no stray hard-coded host in an HTML file or a config.
  *
  * The value must be an absolute `https:` origin with **no trailing slash**;
- * `absoluteUrl` owns the joining.
+ * `absoluteUrl` owns the joining — and also strips a trailing slash from the
+ * origin, so a pasted `https://example.com/` cannot produce double-slash
+ * canonical/OG/sitemap URLs.
  */
 export const site = {
   name: 'Token Calculator',
@@ -43,4 +45,4 @@ export const site = {
 
 /** Absolute URL for a site-relative path; `''` (or `/`) is the home page. */
 export const absoluteUrl = (path = ''): string =>
-  `${site.url}/${path.replace(/^\/+/, '')}`
+  `${site.url.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`
