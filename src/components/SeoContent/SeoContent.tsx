@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { seoContent } from "../../content/seoContent";
-import { FAQ_SECTION_ID, formatReviewedDate } from "../../content/seoRender";
+import { FAQ_SECTION_ID } from "../../content/seoRender";
 import { site } from "../../config/site";
 import "./SeoContent.css";
 
@@ -62,11 +62,7 @@ export const SeoContent = memo(function SeoContent() {
 
       <footer className="seo-foot">
         <p>
-          Copy reviewed{" "}
-          <time dateTime={seoContent.lastReviewed}>
-            {formatReviewedDate(seoContent.lastReviewed)}
-          </time>
-          . {footer.reviewNote} —{" "}
+          {footer.reviewNote} —{" "}
           <a href={site.issues} target="_blank" rel="noreferrer noopener">
             {footer.reportLabel}
           </a>

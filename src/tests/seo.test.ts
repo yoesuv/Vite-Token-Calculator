@@ -5,7 +5,6 @@ import { DEFAULT_USAGE_MIX } from '../lib/pricing'
 import {
   FAQ_SECTION_ID,
   escapeHtml,
-  formatReviewedDate,
   injectSeoFragments,
   renderCrawlerFiles,
   renderHeadTags,
@@ -165,11 +164,6 @@ describe('renderStaticShell', () => {
 
   it('states that the calculator itself needs JavaScript', () => {
     expect(shell).toContain('needs JavaScript')
-  })
-
-  it('shows the review date in machine- and human-readable form', () => {
-    expect(shell).toContain(`datetime="${seoContent.lastReviewed}"`)
-    expect(shell).toContain(formatReviewedDate(seoContent.lastReviewed))
   })
 })
 
