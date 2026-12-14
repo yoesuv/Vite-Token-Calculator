@@ -20,5 +20,16 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "seoPlugin.ts"]
+  "include": [
+    "vite.config.ts",
+    // seoPlugin.ts transitively pulls its whole import graph in here:
+    // src/content/seoContent.ts -> src/lib/modelCatalog.ts -> src/lib/pricing.ts,
+    // plus seoRender.ts and site.ts. This program has lib ES2023 and no DOM,
+    // so keep that shared graph platform-neutral: src/lib/pricing.ts uses
+    // localStorage (readPersistedRates/persistRates), which only type-checks
+    // because recent @types/node declares Node's experimental Web Storage
+    // globals. Any DOM-only API added to this graph breaks `tsc -b` for the
+    // node program while the app project still compiles fine.
+    "seoPlugin.ts"
+  ]
 }

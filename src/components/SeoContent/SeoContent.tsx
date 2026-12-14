@@ -31,8 +31,8 @@ export const SeoContent = memo(function SeoContent() {
         return (
           <section key={section.id} id={section.id} className="seo-block">
             <h2 className="seo-heading">{section.heading}</h2>
-            {section.paragraphs.map((paragraph) => (
-              <p key={paragraph} className="seo-text">
+            {section.paragraphs.map((paragraph, index) => (
+              <p key={index} className="seo-text">
                 {paragraph}
               </p>
             ))}
@@ -52,9 +52,11 @@ export const SeoContent = memo(function SeoContent() {
         {/* Question/answer pairs, not a <dl>: the answers are full sentences and
             the headings give an extractor the boundary between one answer and
             the next. */}
-        {seoContent.faqs.map((faq) => (
+        {seoContent.faqs.map((faq, index) => (
           <div key={faq.question} className="seo-faq-item">
-            <h3 className="seo-question">{faq.question}</h3>
+            {/* Mirrors the id `renderFaq` gives the pre-hydration shell's
+                headings, so a #faq-N deep link keeps its target after mount. */}
+            <h3 id={`faq-${index + 1}`} className="seo-question">{faq.question}</h3>
             <p className="seo-text">{faq.answer}</p>
           </div>
         ))}

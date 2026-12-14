@@ -33,10 +33,16 @@ export const FAQ_SECTION_ID = 'faq'
 
 /**
  * Duplicate ids would break the `#faq` anchor and make the JSON-LD `@id`
- * ambiguous, so a collision fails the build instead of shipping.
+ * ambiguous, so a collision fails the build instead of shipping. The generated
+ * FAQ heading ids (`faq-1`, `faq-2`, … from `renderFaq`) are checked too, so a
+ * future section cannot silently shadow one of them.
  */
 const assertUniqueAnchors = (content: SeoPageContent): void => {
-  const ids = [...content.sections.map((section) => section.id), FAQ_SECTION_ID]
+  const ids = [
+    ...content.sections.map((section) => section.id),
+    FAQ_SECTION_ID,
+    ...content.faqs.map((_, index) => `faq-${index + 1}`),
+  ]
   const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))]
   if (duplicates.length > 0) {
     throw new Error(`seoContent has duplicate section id(s): ${duplicates.join(', ')}`)

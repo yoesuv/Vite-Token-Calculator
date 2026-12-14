@@ -4,6 +4,7 @@ import { FaXTwitter } from "react-icons/fa6";
 import { SiBuymeacoffee } from "react-icons/si";
 import { projectLinks } from "../../config/projectLinks";
 import { MAX_SELECTED } from "../../lib/modelCatalog";
+import { CURRENCY_LIST } from "../../lib/pricing";
 import { InfoIcon } from "../icons";
 import "./AboutPopover.css";
 
@@ -13,10 +14,16 @@ import "./AboutPopover.css";
  * Self-contained like ModelInfoPopover — the caller only drops it in a layout.
  *
  * The blurb is the one place a visitor reads what the app does before trying
- * it, so it tracks the real feature set: `MAX_SELECTED` is imported rather
- * than written out, and the privacy sentence matches the promise the FAQ in
- * `src/content/seoContent.ts` makes (balance stays in the tab).
+ * it, so it tracks the real feature set: `MAX_SELECTED` and the currency list
+ * are imported rather than written out (adding a currency to `CURRENCIES`
+ * updates this sentence too), and the privacy sentence matches the promise the
+ * FAQ in `src/content/seoContent.ts` makes (balance stays in the tab).
  */
+
+/** "IDR or USD" today; scales to "IDR, USD, or EUR" as the registry grows. */
+const currencyNames = new Intl.ListFormat("en", { type: "disjunction" }).format(
+  CURRENCY_LIST,
+);
 export function AboutPopover() {
   return (
     <Popover.Root positioning={{ placement: "bottom-end" }}>
@@ -46,8 +53,8 @@ export function AboutPopover() {
                 <strong className="about-pop-title">Token Calculator</strong>
               </Popover.Title>
               <p className="about-pop-text">
-                A pocket calculator for AI pricing: enter a balance in rupiah or
-                US dollars and see how many tokens it buys on up to{" "}
+                A pocket calculator for AI pricing: enter a balance in{" "}
+                {currencyNames} and see how many tokens it buys on up to{" "}
                 {MAX_SELECTED} models side by side. Prices come from a live
                 catalog of per-million input, output, and cache-read rates, and
                 the cache/input/output usage mix is adjustable, so the estimate
