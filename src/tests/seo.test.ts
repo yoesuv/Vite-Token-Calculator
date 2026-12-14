@@ -152,6 +152,11 @@ describe('renderStaticShell', () => {
     expect(shell).not.toContain(`href="${site.author.url}"`)
   })
 
+  it('credits the maintainer without linking the profile', () => {
+    // E-E-A-T attribution has to survive into the no-JavaScript shell too.
+    expect(shell).toContain(escapeHtml(seoContent.footer.authorNote))
+  })
+
   it('includes each answer as crawlable text, not just headings', () => {
     for (const faq of seoContent.faqs) {
       expect(shell).toContain(escapeHtml(faq.answer))

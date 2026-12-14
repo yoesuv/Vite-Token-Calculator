@@ -73,7 +73,7 @@ export const SeoContent = memo(function SeoContent() {
           .
         </p>
         <p>
-          Source on{" "}
+          {footer.authorNote}. Source on{" "}
           <a href={site.repo} target="_blank" rel="noreferrer noopener">
             {footer.sourceLabel}
           </a>
