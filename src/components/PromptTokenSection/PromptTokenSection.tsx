@@ -1,8 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Box, Text } from "@chakra-ui/react";
-import { FileIcon, PlusIcon, TrashIcon, UploadIcon } from "../icons";
+import {
+  CheckIcon,
+  FileIcon,
+  PlusIcon,
+  SearchIcon,
+  TrashIcon,
+  UploadIcon,
+  XIcon,
+} from "../icons";
 import { ProviderMark } from "../ProviderMark";
 import { useModelSelection } from "../../lib/useModelSelection";
+import { MAX_SELECTED } from "../../lib/modelCatalog";
 import { makeFx, pricePerMillion, type Fx } from "../../lib/pricing";
 import {
   countTokensForFamily,
@@ -53,11 +62,21 @@ const formatBytes = (bytes: number): string => {
  * otherwise — see src/lib/tokenizer.ts).
  */
 export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
-  const { selectedModels, status } = useModelSelection();
+  const {
+    models,
+    status,
+    errorMessage,
+    retry,
+    selectedIds,
+    selectedModels,
+    toggleModel,
+  } = useModelSelection();
   const [prompt, setPrompt] = useState("");
   const [files, setFiles] = useState<PromptFile[]>([]);
   const [fileError, setFileError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const [result, setResult] = useState<{
     parts: PromptPart[];
     families: TokenizerFamily[];
@@ -65,6 +84,8 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
   } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const nextFileId = useRef(0);
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
 
   // The prompt and each attached file are separate parts: the total is their
   // sum, and the breakdown can show each one. File content is wrapped with its
@@ -98,6 +119,41 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
   // selection (or before the catalog loads) fall back to the estimate so the
   // page still counts tokens.
   const primaryTokenizer = modelTokenizers[0]?.tokenizer ?? ESTIMATE_TOKENIZER;
+
+  const atLimit = selectedIds.length >= MAX_SELECTED;
+
+  const filteredModels = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return models;
+    return models.filter((model) =>
+      `${model.displayName} ${model.fullName} ${model.provider}`
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [models, query]);
+
+  // Close the add-model popover on outside click or Escape, returning focus to
+  // the button that opened it.
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (pickerRef.current && !pickerRef.current.contains(event.target as Node)) {
+        setPickerOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setPickerOpen(false);
+        addButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [pickerOpen]);
 
   const families = useMemo(() => {
     const set = new Set<TokenizerFamily>([primaryTokenizer.family]);
@@ -208,6 +264,10 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
   const totalTokens = totalForFamily(primaryTokenizer.family);
   const promptTokens = tokensForPart(primaryTokenizer.family, "prompt");
   const promptShare = totalTokens > 0 ? (promptTokens / totalTokens) * 100 : 0;
+
+  let emptyMessage = "No models selected. Use “Add model” to price this prompt.";
+  if (status === "loading") emptyMessage = "Loading the model catalog…";
+  else if (status === "error") emptyMessage = errorMessage || "Could not load the model catalog.";
 
   return (
     <Box
@@ -385,21 +445,121 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
         </div>
 
         <div className="prompt-card prompt-cost-card">
-          <div className="prompt-card-head">
-            <span className="prompt-label">Input cost by model</span>
-            <span className="prompt-card-sub">Selected models · per 1M input tokens</span>
+          <div className="prompt-cost-anchor" ref={pickerRef}>
+            <div className="prompt-card-head">
+              <span className="prompt-label">Input cost by model</span>
+              <div className="prompt-cost-actions">
+                <span className="prompt-card-sub">
+                  {selectedModels.length} / {MAX_SELECTED}
+                </span>
+                <button
+                  type="button"
+                  ref={addButtonRef}
+                  className="prompt-add-button"
+                  aria-expanded={pickerOpen}
+                  aria-controls="prompt-model-picker"
+                  disabled={status !== "ready"}
+                  onClick={() => setPickerOpen((open) => !open)}
+                >
+                  <PlusIcon aria-hidden="true" />
+                  Add model
+                </button>
+              </div>
+            </div>
+            {pickerOpen && (
+              <div
+                id="prompt-model-picker"
+                className="prompt-model-picker"
+                role="dialog"
+                aria-label="Add or remove models"
+              >
+                <label className="prompt-picker-search">
+                  <SearchIcon aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Search models"
+                    aria-label="Search models"
+                    autoFocus
+                  />
+                  {query && (
+                    <button
+                      type="button"
+                      onClick={() => setQuery("")}
+                      aria-label="Clear search"
+                    >
+                      <XIcon aria-hidden="true" />
+                    </button>
+                  )}
+                </label>
+                <div
+                  className="prompt-picker-list"
+                  role="listbox"
+                  aria-multiselectable="true"
+                  aria-label="Models"
+                >
+                  {status === "loading" && (
+                    <p className="prompt-picker-status">Loading the model catalog…</p>
+                  )}
+                  {status === "error" && (
+                    <p className="prompt-picker-status" role="alert">
+                      {errorMessage}
+                      <button type="button" className="prompt-link-button" onClick={retry}>
+                        Try again
+                      </button>
+                    </p>
+                  )}
+                  {status === "ready" &&
+                    filteredModels.map((model) => {
+                      const isSelected = selectedIds.includes(model.id);
+                      const blocked = !isSelected && atLimit;
+                      return (
+                        <button
+                          key={model.id}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          className={`prompt-picker-option${isSelected ? " is-selected" : ""}`}
+                          disabled={blocked}
+                          onClick={() => toggleModel(model.id)}
+                        >
+                          <ProviderMark provider={model.provider} />
+                          <span className="prompt-picker-option-copy">
+                            <strong>{model.displayName}</strong>
+                            <small>{model.fullName}</small>
+                          </span>
+                          <span className="prompt-picker-option-action" aria-hidden="true">
+                            {isSelected ? <CheckIcon /> : <PlusIcon />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  {status === "ready" && filteredModels.length === 0 && (
+                    <p className="prompt-picker-status">
+                      {models.length === 0
+                        ? "No models available yet."
+                        : `No models match “${query}”.`}
+                    </p>
+                  )}
+                </div>
+                <p className="prompt-picker-hint">
+                  {atLimit
+                    ? `${MAX_SELECTED} models selected. Remove one to compare another.`
+                    : `${MAX_SELECTED} models max · click a model to toggle`}
+                </p>
+              </div>
+            )}
           </div>
           {selectedModels.length === 0 ? (
             <p className="prompt-empty">
-              {status === "loading" ? (
-                "Loading the model catalog…"
-              ) : (
+              {emptyMessage}
+              {status === "error" && (
                 <>
-                  No models selected.{" "}
-                  <a href="#/" className="prompt-inline-link">
-                    Pick models on the balance page
-                  </a>{" "}
-                  to price this prompt.
+                  {" "}
+                  <button type="button" className="prompt-link-button" onClick={retry}>
+                    Try again
+                  </button>
                 </>
               )}
             </p>
@@ -415,6 +575,9 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
                     </th>
                     <th scope="col" className="is-num">
                       Input cost
+                    </th>
+                    <th scope="col" className="is-action">
+                      <span className="sr-only">Remove</span>
                     </th>
                   </tr>
                 </thead>
@@ -446,11 +609,21 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
                             {tokenizer.label}
                           </span>
                         </td>
-                        <td className="is-num">
+                        <td className="is-num" data-label="Tokens">
                           {pending ? "…" : formatExactTokens(tokens)}
                         </td>
-                        <td className="is-num">
+                        <td className="is-num" data-label="Cost">
                           {pending ? "…" : formatTokenCost(cost, fx.currency)}
+                        </td>
+                        <td className="is-action">
+                          <button
+                            type="button"
+                            className="prompt-row-remove"
+                            aria-label={`Remove ${model.displayName}`}
+                            onClick={() => toggleModel(model.id)}
+                          >
+                            <XIcon aria-hidden="true" />
+                          </button>
                         </td>
                       </tr>
                     );

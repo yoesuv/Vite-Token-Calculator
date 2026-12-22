@@ -545,6 +545,269 @@
   font-style: normal;
 }
 
+/* --- add-model control + popover --- */
+
+.prompt-cost-anchor {
+  position: relative;
+}
+
+.prompt-cost-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.prompt-add-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--chakra-colors-border-subtle);
+  border-radius: 999px;
+  background: var(--chakra-colors-bg-panel);
+  color: var(--chakra-colors-fg-muted);
+  font-family: var(--chakra-fonts-mono);
+  font-size: 10px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.prompt-add-button svg {
+  width: 12px;
+  height: 12px;
+}
+
+.prompt-add-button:hover:not(:disabled) {
+  border-color: var(--chakra-colors-accent);
+  color: var(--chakra-colors-accent);
+}
+
+.prompt-add-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.prompt-add-button:focus-visible {
+  outline: 2px solid var(--chakra-colors-focus-ring);
+  outline-offset: 2px;
+}
+
+.prompt-model-picker {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  width: min(340px, 100%);
+  padding: 10px;
+  border: 1px solid var(--chakra-colors-border);
+  border-radius: 10px;
+  background: var(--chakra-colors-bg-panel);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+}
+
+.prompt-picker-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--chakra-colors-border-subtle);
+  border-radius: 8px;
+  background: var(--chakra-colors-input-bg);
+  color: var(--chakra-colors-fg-subtle);
+}
+
+.prompt-picker-search svg {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+}
+
+.prompt-picker-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--chakra-colors-fg-heading);
+  font-family: var(--chakra-fonts-body);
+  font-size: 12px;
+}
+
+.prompt-picker-search input::placeholder {
+  color: var(--chakra-colors-fg-subtle);
+}
+
+.prompt-picker-search button {
+  display: grid;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--chakra-colors-fg-subtle);
+  cursor: pointer;
+}
+
+.prompt-picker-search button:hover {
+  color: var(--chakra-colors-accent);
+}
+
+.prompt-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 260px;
+  margin-top: 8px;
+  overflow-y: auto;
+}
+
+.prompt-picker-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.prompt-picker-option:hover:not(:disabled) {
+  background: var(--chakra-colors-bg-subtle);
+}
+
+.prompt-picker-option.is-selected {
+  background: var(--chakra-colors-icon-bg);
+}
+
+.prompt-picker-option:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.prompt-picker-option:focus-visible {
+  outline: 2px solid var(--chakra-colors-focus-ring);
+  outline-offset: -2px;
+}
+
+.prompt-picker-option .provider-mark {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+.prompt-picker-option-copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.prompt-picker-option-copy strong {
+  overflow: hidden;
+  color: var(--chakra-colors-fg-heading);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prompt-picker-option-copy small {
+  overflow: hidden;
+  color: var(--chakra-colors-fg-subtle);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prompt-picker-option-action {
+  display: grid;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--chakra-colors-fg-subtle);
+}
+
+.prompt-picker-option.is-selected .prompt-picker-option-action {
+  color: var(--chakra-colors-accent);
+}
+
+.prompt-picker-option-action svg {
+  width: 13px;
+  height: 13px;
+}
+
+.prompt-picker-status {
+  margin: 4px 2px;
+  color: var(--chakra-colors-fg-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.prompt-picker-hint {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--chakra-colors-border-subtle);
+  color: var(--chakra-colors-fg-subtle);
+  font-family: var(--chakra-fonts-mono);
+  font-size: 9px;
+  letter-spacing: 0.4px;
+  line-height: 1.5;
+}
+
+.prompt-table th.is-action,
+.prompt-table td.is-action {
+  width: 36px;
+  padding-right: 4px;
+  padding-left: 4px;
+  text-align: right;
+}
+
+.prompt-row-remove {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  margin-left: auto;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--chakra-colors-fg-subtle);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.prompt-row-remove svg {
+  width: 13px;
+  height: 13px;
+}
+
+.prompt-row-remove:hover {
+  background: var(--chakra-colors-icon-bg);
+  color: var(--chakra-colors-accent);
+}
+
+.prompt-row-remove:focus-visible {
+  outline: 2px solid var(--chakra-colors-focus-ring);
+  outline-offset: 1px;
+}
+
 @media (max-width: 1000px) {
   .prompt-grid,
   .prompt-results {
@@ -563,6 +826,65 @@
 
   .prompt-total-value {
     font-size: 32px;
+  }
+
+  .prompt-model-picker {
+    right: auto;
+    left: 0;
+    width: 100%;
+  }
+
+  /* Stack the cost table into per-model cards so the remove button stays
+     reachable without horizontal scrolling. */
+  .prompt-table thead {
+    display: none;
+  }
+
+  .prompt-table,
+  .prompt-table tbody,
+  .prompt-table tr,
+  .prompt-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .prompt-table tr {
+    position: relative;
+    margin-bottom: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--chakra-colors-border-subtle);
+    border-radius: 8px;
+    background: var(--chakra-colors-bg-panel);
+  }
+
+  .prompt-table td {
+    padding: 2px 0;
+    border: 0;
+  }
+
+  .prompt-table td:first-child {
+    padding-right: 34px;
+  }
+
+  .prompt-table td.is-num {
+    text-align: left;
+  }
+
+  .prompt-table td.is-num::before {
+    content: attr(data-label) " · ";
+    color: var(--chakra-colors-fg-subtle);
+    font-family: var(--chakra-fonts-mono);
+    font-size: 9px;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+  }
+
+  .prompt-table td.is-action {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: auto;
+    padding: 0;
   }
 }
 
