@@ -249,6 +249,8 @@ Last copy review: ${content.lastReviewed}
 ## What it answers
 
 - How many tokens a budget buys on a given AI model, in IDR or USD.
+- How many tokens a prompt and its attached files use on each model, and what
+  that input costs.
 - What input, output, and cache-read rates cost per 1M tokens.
 - How a blended workload (cache read / input / output shares) changes coverage.
 
@@ -258,6 +260,8 @@ Last copy review: ${content.lastReviewed}
   documentation and can lag an announcement; verify before committing budget.
 - Standard pay-as-you-go list prices only: no free tiers, batch discounts,
   cache-write premiums, fine-tuning rates, per-request fees, or taxes.
+- The prompt counter measures input tokens only (prompt plus attached files); it
+  does not estimate output tokens or cache-write costs.
 
 ## Pages
 
@@ -268,6 +272,9 @@ Last copy review: ${content.lastReviewed}
 
 - Prices are US cents per 1M tokens across three rates: input, output, and cache
   read. A row without a cache rate means cache reads are not billed separately.
+- Prompt token counts use each model family's bundled tokenizer (OpenAI
+  o200k_base / cl100k_base, Claude); other models fall back to a characters ÷ 4
+  estimate and are labelled as estimated.
 - The default usage blend is ${DEFAULT_USAGE_MIX.cache}% cache read,
   ${DEFAULT_USAGE_MIX.input}% input, ${DEFAULT_USAGE_MIX.output}% output.
 - Prices and FX rates are fetched from the app's catalog at load; there is no

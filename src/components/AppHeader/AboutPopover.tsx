@@ -61,6 +61,11 @@ export function AboutPopover() {
                 matches how you actually call each model.
               </p>
               <p className="about-pop-text">
+                Switch to Prompt tokens to count a prompt and any attached text
+                or code files with each model’s own tokenizer, and see what that
+                input costs before you send it.
+              </p>
+              <p className="about-pop-text">
                 Each model shows how much of your balance it covers and how it
                 compares with the best pick in the row, and any price can be
                 edited inline for the current session. Everything is calculated
