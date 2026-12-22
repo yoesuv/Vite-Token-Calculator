@@ -5,7 +5,7 @@ import {
   type Currency,
 } from "../../lib/pricing";
 import type { ColorMode } from "../../lib/useColorMode";
-import type { AppRoute } from "../../lib/useHashRoute";
+import { ROUTE_HASH, type AppRoute } from "../../lib/useHashRoute";
 import { MoonIcon, SunIcon, CalculatorIcon } from "../icons";
 import { AboutPopover } from "./AboutPopover";
 import "./AppHeader.css";
@@ -18,10 +18,16 @@ type AppHeaderProps = {
   route: AppRoute;
 };
 
-const NAV_ITEMS: { route: AppRoute; href: string; label: string }[] = [
-  { route: "balance", href: "#/", label: "Balance" },
-  { route: "prompt", href: "#/prompt", label: "Prompt tokens" },
-];
+const NAV_LABELS: Record<AppRoute, string> = {
+  balance: "Balance",
+  prompt: "Prompt tokens",
+};
+
+// Built from ROUTE_HASH so a nav href always points at a hash the parser maps
+// back to the same route.
+const NAV_ITEMS: { route: AppRoute; href: string; label: string }[] = (
+  Object.entries(ROUTE_HASH) as [AppRoute, string][]
+).map(([route, href]) => ({ route, href, label: NAV_LABELS[route] }));
 
 function AppHeader({
   colorMode,

@@ -32,6 +32,19 @@ describe('describeTokenizer', () => {
     expect(result.family).toBe('estimate')
     expect(result.exact).toBe(false)
   })
+
+  it('falls back to the estimate for legacy OpenAI models instead of guessing', () => {
+    // davinci/text-* predate cl100k_base, so they must not borrow it.
+    expect(describeTokenizer({ provider: 'openai', fullName: 'openai/davinci' }).family).toBe('estimate')
+    expect(describeTokenizer({ provider: 'openai', fullName: 'openai/text-davinci-003' }).family).toBe('estimate')
+    // A name matching none of the known encodings could predate o200k_base.
+    expect(describeTokenizer({ provider: 'openai', fullName: 'openai/some-future-model' }).family).toBe('estimate')
+  })
+
+  it('falls back to the estimate for Claude models older than the supported line', () => {
+    expect(describeTokenizer({ provider: 'anthropic', fullName: 'anthropic/claude-2' }).family).toBe('estimate')
+    expect(describeTokenizer({ provider: 'anthropic', fullName: 'anthropic/claude-instant-1.2' }).family).toBe('estimate')
+  })
 })
 
 describe('estimateTokens and serializeAttachment', () => {

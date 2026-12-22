@@ -44,32 +44,41 @@ export const ESTIMATE_TOKENIZER = ESTIMATE
 const O200K_PATTERN = /gpt-4o|gpt-4\.1|gpt-4\.5|gpt-5|chatgpt-4o|gpt-oss|(^|[-_/])o[134]($|[-_.\d])/
 
 /** Older OpenAI models that still use cl100k_base (GPT-3.5, GPT-4, GPT-4 Turbo). */
-const CL100K_PATTERN = /gpt-3\.5|gpt-4($|[-_.])|davinci|turbo|^text-/
+const CL100K_PATTERN = /gpt-3\.5|gpt-4($|[-_.])|turbo/
 
-/** Claude's tokenizer is shared by the Claude family (3.x and 4.x). */
-const CLAUDE_PATTERN = /claude/
+/**
+ * Claude's tokenizer covers the modern API line (Claude 3 onward — Haiku,
+ * Sonnet, Opus, 4.x/7.x). Pre-3.5 models (e.g. claude-2, claude-instant)
+ * used a different vocabulary and are not supported, so the name pattern
+ * deliberately matches only 3+ or a known series name; anything else falls
+ * back to the estimate instead of presenting Claude-2 text as exact.
+ */
+const CLAUDE_PATTERN = /claude[-_. ]?(?:[3-9]|opus|sonnet|haiku)/
 
 /**
  * Pick the tokenizer family for a catalog row. Provider is the primary signal;
  * the model name is checked too because some catalogs route Claude through
  * other namespaces (e.g. Bedrock) while keeping "claude" in the name.
  *
- * Unknown OpenAI models default to o200k_base (the current encoding for every
- * model released since GPT-4o); non-OpenAI/Anthropic models fall back to the
- * estimate rather than pretending another vendor's vocabulary applies.
+ * Claude models released since GPT-4o's o200k_base (i.e. everything current)
+ * are matched explicitly; a genuinely unknown OpenAI name could predate
+ * o200k_base, so it falls back to the estimate rather than presenting an
+ * unverified vocabulary as exact. Non-OpenAI/Anthropic models always fall
+ * back to the estimate rather than pretending another vendor's vocabulary
+ * applies.
  */
 export const describeTokenizer = (model: TokenizableModel): TokenizerDescriptor => {
   const provider = model.provider.toLowerCase()
   const name = model.fullName.toLowerCase()
 
-  if (provider === 'anthropic' || provider === 'claude' || CLAUDE_PATTERN.test(name)) {
-    return CLAUDE
+  if (provider === 'anthropic' || provider === 'claude' || name.includes('claude')) {
+    return CLAUDE_PATTERN.test(name) ? CLAUDE : ESTIMATE
   }
 
   if (provider === 'openai' || provider === 'azure') {
     if (O200K_PATTERN.test(name)) return O200K
     if (CL100K_PATTERN.test(name)) return CL100K
-    return O200K
+    return ESTIMATE
   }
 
   return ESTIMATE
@@ -97,6 +106,17 @@ export const serializeAttachment = (name: string, content: string): string =>
 export type TokenCounter = (text: string) => number
 
 const counterPromises = new Map<TokenizerFamily, Promise<TokenCounter>>()
+
+/**
+ * Families whose tokenizer chunk failed to load, so their counts silently
+ * fell back to the chars ÷ 4 estimate. Queried by the UI to downgrade the
+ * "exact" badge those families would otherwise show.
+ */
+const failedFamilies = new Set<TokenizerFamily>()
+
+/** True when `family`'s exact tokenizer chunk failed to load (estimate never fails). */
+export const isTokenizerUnavailable = (family: TokenizerFamily): boolean =>
+  failedFamilies.has(family)
 
 const loadCounter = async (family: TokenizerFamily): Promise<TokenCounter> => {
   switch (family) {
@@ -146,8 +166,10 @@ export const countTokensForFamily = async (
   if (text.length === 0) return 0
   try {
     const counter = await getTokenCounter(family)
+    failedFamilies.delete(family)
     return counter(text)
   } catch {
+    failedFamilies.add(family)
     return estimateTokens(text)
   }
 }

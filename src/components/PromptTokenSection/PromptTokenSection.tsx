@@ -24,7 +24,9 @@ import {
   ESTIMATE_TOKENIZER,
   formatExactTokens,
   formatTokenCost,
+  isTokenizerUnavailable,
   serializeAttachment,
+  type TokenizerDescriptor,
   type TokenizerFamily,
 } from "../../lib/tokenizer";
 import "./PromptTokenSection.css";
@@ -48,6 +50,15 @@ const formatBytes = (bytes: number): string => {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
+
+/**
+ * A descriptor's exactness, downgraded when the family's tokenizer chunk
+ * failed to load and its counts fell back to the chars ÷ 4 estimate. Read
+ * during render: a failure happens inside the count effect, whose setResult
+ * triggers the re-render that picks the downgrade up.
+ */
+const isExactTokenizer = (tokenizer: TokenizerDescriptor): boolean =>
+  tokenizer.exact && !isTokenizerUnavailable(tokenizer.family);
 
 /**
  * Prompt token calculator: counts the user's prompt plus any attached text/code
@@ -144,6 +155,12 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
     if (!pickerOpen) return;
     const onPointerDown = (event: MouseEvent) => {
       if (pickerRef.current && !pickerRef.current.contains(event.target as Node)) {
+        // Restore focus only when it was inside the picker (e.g. on the search
+        // input). If the click landed on another focusable control, focus
+        // belongs where the user put it.
+        if (pickerRef.current.contains(document.activeElement)) {
+          addButtonRef.current?.focus();
+        }
         setPickerOpen(false);
       }
     };
@@ -160,6 +177,22 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [pickerOpen]);
+
+  // A file dropped anywhere outside the dropzone would otherwise make the
+  // browser leave the page and open the file. While this section is mounted,
+  // mark the whole document as a no-op drop target (the dropzone's own
+  // handlers still run and add the files).
+  useEffect(() => {
+    const preventDefault = (event: DragEvent) => {
+      event.preventDefault();
+    };
+    document.addEventListener("dragover", preventDefault);
+    document.addEventListener("drop", preventDefault);
+    return () => {
+      document.removeEventListener("dragover", preventDefault);
+      document.removeEventListener("drop", preventDefault);
+    };
+  }, []);
 
   const families = useMemo(() => {
     const set = new Set<TokenizerFamily>([primaryTokenizer.family]);
@@ -229,42 +262,88 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
   // without extra state writes in the effect.
   const isFresh =
     result !== null && result.parts === parts && result.families === families;
-  const counts: FamilyCounts = parts.length === 0 ? {} : (result?.counts ?? {});
   const counting = parts.length > 0 && !isFresh;
+
+  /**
+   * A part's count is only rendered when it was computed from this exact
+   * text. While a recount is in flight, untouched parts (files the user did
+   * not change) keep their cached number; an edited prompt or a newly added
+   * file has no honest count yet and reads as pending (undefined → "…" in
+   * the UI) instead of showing the previous result — or a definite-looking
+   * 0 — as an exact figure.
+   */
+  const countForPart = (
+    family: TokenizerFamily,
+    part: PromptPart,
+  ): number | undefined => {
+    if (parts.length === 0) return 0;
+    if (result === null) return undefined;
+    if (isFresh) return result.counts[family]?.[part.id];
+    const previous = result.parts.find(
+      (candidate) => candidate.id === part.id && candidate.text === part.text,
+    );
+    return previous ? result.counts[family]?.[part.id] : undefined;
+  };
 
   const addFiles = useCallback(
     async (incoming: File[]) => {
-      const errors: string[] = [];
-      const accepted: PromptFile[] = [];
-      for (const file of incoming) {
-        if (file.size > MAX_FILE_BYTES) {
-          errors.push(`${file.name} is larger than ${MAX_FILE_BYTES / (1024 * 1024)} MB.`);
-          continue;
-        }
-        try {
-          const content = await file.text();
+      // Files beyond the remaining room are rejected up front: reading a file
+      // (up to 2 MB) only to discard it is wasted I/O. The hard cap is
+      // enforced again inside the setFiles updater, because two overlapping
+      // drops/picks can both start from this same `files.length` while their
+      // reads are in flight and would otherwise each append a full batch.
+      const room = Math.max(0, MAX_FILES - files.length);
+      const toRead = incoming.slice(0, room);
+      const unread = incoming.length - toRead.length;
+      // Each file's read is independent async I/O, so the batch is read in
+      // parallel instead of serializing a multi-file drop.
+      const outcomes = await Promise.allSettled(
+        toRead.map(async (file): Promise<PromptFile> => {
+          if (file.size > MAX_FILE_BYTES) {
+            throw new Error(
+              `${file.name} is larger than ${MAX_FILE_BYTES / (1024 * 1024)} MB.`,
+            );
+          }
+          let content: string;
+          try {
+            content = await file.text();
+          } catch {
+            throw new Error(`Could not read ${file.name}.`);
+          }
           // NUL bytes are the cheap binary-file tell; text and source files never contain them.
           if (content.includes("\u0000")) {
-            errors.push(`${file.name} looks like a binary file — attach text or code files.`);
-            continue;
+            throw new Error(
+              `${file.name} looks like a binary file — attach text or code files.`,
+            );
           }
-          accepted.push({
+          return {
             id: nextFileId(),
             name: file.name,
             content,
             size: file.size,
-          });
-        } catch {
-          errors.push(`Could not read ${file.name}.`);
-        }
+          };
+        }),
+      );
+      const errors: string[] = [];
+      const accepted: PromptFile[] = [];
+      for (const outcome of outcomes) {
+        if (outcome.status === "fulfilled") accepted.push(outcome.value);
+        else
+          errors.push(
+            outcome.reason instanceof Error
+              ? outcome.reason.message
+              : "Could not read a file.",
+          );
       }
-      const room = Math.max(0, MAX_FILES - files.length);
-      if (accepted.length > room) {
-        errors.push(`Only ${MAX_FILES} files can be attached — ${accepted.length - room} skipped.`);
+      if (unread > 0) {
+        errors.push(`Only ${MAX_FILES} files can be attached — ${unread} skipped.`);
       }
-      if (room > 0 && accepted.length > 0) {
-        const toAdd = accepted.slice(0, room);
-        setFiles((current) => [...current, ...toAdd]);
+      if (accepted.length > 0) {
+        setFiles((current) => {
+          const roomNow = MAX_FILES - current.length;
+          if (roomNow <= 0) return current;
+          return [...current, ...accepted.slice(0, roomNow)];
+        });
       }
       setFileError(errors.join(" "));
     },
@@ -287,20 +366,33 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
 
   const removeFile = (id: string) => {
     setFiles((current) => current.filter((file) => file.id !== id));
+    // A freed slot can invalidate "N skipped"-style messages; clearing keeps
+    // the alert from lingering after the condition no longer holds.
+    setFileError("");
   };
 
   const hasContent = parts.length > 0;
-  const primaryCounts = counts[primaryTokenizer.family];
-  const primaryPending = counting && primaryCounts === undefined;
 
-  const tokensForPart = (family: TokenizerFamily, partId: string): number =>
-    counts[family]?.[partId] ?? 0;
   const totalForFamily = (family: TokenizerFamily): number =>
-    parts.reduce((sum, part) => sum + tokensForPart(family, part.id), 0);
+    parts.reduce((sum, part) => sum + (countForPart(family, part) ?? 0), 0);
+  // True while any part still lacks a count computed from its current text —
+  // the signal for the "…" placeholders in the summary, breakdown, and table.
+  const pendingForFamily = (family: TokenizerFamily): boolean =>
+    counting && parts.some((part) => countForPart(family, part) === undefined);
 
+  const primaryPending = pendingForFamily(primaryTokenizer.family);
   const totalTokens = totalForFamily(primaryTokenizer.family);
-  const promptTokens = tokensForPart(primaryTokenizer.family, "prompt");
+  const promptPart = parts.find((part) => part.id === "prompt");
+  const promptTokens = promptPart
+    ? (countForPart(primaryTokenizer.family, promptPart) ?? 0)
+    : 0;
   const promptShare = totalTokens > 0 ? (promptTokens / totalTokens) * 100 : 0;
+
+  const formatTotalTokens = (): string => {
+    if (!hasContent) return "0";
+    if (primaryPending) return "…";
+    return formatExactTokens(totalTokens);
+  };
 
   let emptyMessage = "No models selected. Use “Add model” to price this prompt.";
   if (status === "loading") emptyMessage = "Loading the model catalog…";
@@ -366,7 +458,16 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
               event.preventDefault();
               setIsDragging(true);
             }}
-            onDragLeave={() => setIsDragging(false)}
+            onDragLeave={(event) => {
+              // dragleave also fires when the pointer crosses INTO a child of
+              // the dropzone (icon, text, button); only clear the state when
+              // the pointer actually left the dropzone itself.
+              if (
+                !event.currentTarget.contains(event.relatedTarget as Node | null)
+              ) {
+                setIsDragging(false);
+              }
+            }}
             onDrop={onDrop}
           >
             <UploadIcon className="prompt-dropzone-icon" aria-hidden="true" />
@@ -395,8 +496,12 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
           )}
           {files.length > 0 && (
             <ul className="prompt-file-list">
-              {files.map((file) => {
-                const count = counts[primaryTokenizer.family]?.[file.id];
+              {files.map((file, index) => {
+                // fileParts[index] is this file's part — same source array and order.
+                const count = countForPart(
+                  primaryTokenizer.family,
+                  fileParts[index],
+                );
                 return (
                   <li key={file.id} className="prompt-file-row">
                     <span className="prompt-file-icon" aria-hidden="true">
@@ -432,16 +537,16 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
           <div className="prompt-summary-head">
             <span className="prompt-eyebrow">Total input tokens</span>
             <span
-              className={`prompt-tokenizer-pill${primaryTokenizer.exact ? "" : " is-estimate"}`}
+              className={`prompt-tokenizer-pill${
+                isExactTokenizer(primaryTokenizer) ? "" : " is-estimate"
+              }`}
             >
               {primaryTokenizer.label}
-              {primaryTokenizer.exact ? "" : " · estimated"}
+              {isExactTokenizer(primaryTokenizer) ? "" : " · estimated"}
             </span>
           </div>
           <div className="prompt-total">
-            <span className="prompt-total-value">
-              {hasContent && !primaryPending ? formatExactTokens(totalTokens) : "0"}
-            </span>
+            <span className="prompt-total-value">{formatTotalTokens()}</span>
             <span className="prompt-total-unit">tokens</span>
           </div>
           {hasContent && totalTokens > 0 && (
@@ -457,16 +562,17 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
             </div>
           )}
           <dl className="prompt-breakdown">
-            {parts.map((part) => (
-              <div key={part.id} className="prompt-breakdown-row">
-                <dt>{part.kind === "prompt" ? "Prompt" : part.label}</dt>
-                <dd>
-                  {primaryPending
-                    ? "…"
-                    : formatExactTokens(tokensForPart(primaryTokenizer.family, part.id))}
-                </dd>
-              </div>
-            ))}
+            {parts.map((part) => {
+              const count = countForPart(primaryTokenizer.family, part);
+              return (
+                <div key={part.id} className="prompt-breakdown-row">
+                  <dt>{part.kind === "prompt" ? "Prompt" : part.label}</dt>
+                  <dd>
+                    {count === undefined ? "…" : formatExactTokens(count)}
+                  </dd>
+                </div>
+              );
+            })}
             <div className="prompt-breakdown-row prompt-breakdown-total">
               <dt>Total input</dt>
               <dd>{primaryPending ? "…" : formatExactTokens(totalTokens)}</dd>
@@ -475,7 +581,9 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
           <p className="prompt-note">
             {hasContent
               ? `Counted with ${primaryTokenizer.label}${
-                  primaryTokenizer.exact ? "" : " (chars ÷ 4 estimate)"
+                  isExactTokenizer(primaryTokenizer)
+                    ? ""
+                    : " (chars ÷ 4 estimate)"
                 } from the first selected model. File names and wrapper tags are included.`
               : "Paste a prompt or attach a file to see its token count."}
           </p>
@@ -510,7 +618,10 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
                 role="dialog"
                 aria-label="Add or remove models"
               >
-                <label className="prompt-picker-search">
+                {/* Plain toggle buttons: a listbox would promise arrow-key
+                    navigation and active-option management that this picker
+                    does not implement. aria-pressed carries the selection. */}
+                <div className="prompt-picker-search">
                   <SearchIcon aria-hidden="true" />
                   <input
                     type="search"
@@ -529,38 +640,28 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
                       <XIcon aria-hidden="true" />
                     </button>
                   )}
-                </label>
+                </div>
                 <div
                   className="prompt-picker-list"
-                  role="listbox"
-                  aria-multiselectable="true"
+                  role="group"
                   aria-label="Models"
                 >
-                  {status === "loading" && (
-                    <p className="prompt-picker-status">Loading the model catalog…</p>
-                  )}
-                  {status === "error" && (
-                    <p className="prompt-picker-status" role="alert">
-                      {errorMessage}
-                      <button type="button" className="prompt-link-button" onClick={retry}>
-                        Try again
-                      </button>
-                    </p>
-                  )}
-                  {status === "ready" &&
-                    filteredModels.map((model) => {
-                      const isSelected = selectedIds.includes(model.id);
-                      const blocked = !isSelected && atLimit;
-                      return (
-                        <button
-                          key={model.id}
-                          type="button"
-                          role="option"
-                          aria-selected={isSelected}
-                          className={`prompt-picker-option${isSelected ? " is-selected" : ""}`}
-                          disabled={blocked}
-                          onClick={() => toggleModel(model.id)}
-                        >
+                  {/* No loading/error states here: the "Add model" button is
+                      disabled until the catalog is ready, so the picker can
+                      only render with status === "ready" (the section-level
+                      empty state surfaces those instead). */}
+                  {filteredModels.map((model) => {
+                    const isSelected = selectedIds.includes(model.id);
+                    const blocked = !isSelected && atLimit;
+                    return (
+                      <button
+                        key={model.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        className={`prompt-picker-option${isSelected ? " is-selected" : ""}`}
+                        disabled={blocked}
+                        onClick={() => toggleModel(model.id)}
+                      >
                           <ProviderMark provider={model.provider} />
                           <span className="prompt-picker-option-copy">
                             <strong>{model.displayName}</strong>
@@ -572,7 +673,7 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
                         </button>
                       );
                     })}
-                  {status === "ready" && filteredModels.length === 0 && (
+                  {filteredModels.length === 0 && (
                     <p className="prompt-picker-status">
                       {models.length === 0
                         ? "No models available yet."
@@ -620,7 +721,7 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
                 </thead>
                 <tbody>
                   {modelTokenizers.map(({ model, tokenizer }) => {
-                    const pending = counting && counts[tokenizer.family] === undefined;
+                    const pending = pendingForFamily(tokenizer.family);
                     const tokens = totalForFamily(tokenizer.family);
                     const cost = costForTokens(
                       tokens,
@@ -640,7 +741,7 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
                         <td>
                           <span
                             className={`prompt-tokenizer-pill${
-                              tokenizer.exact ? "" : " is-estimate"
+                              isExactTokenizer(tokenizer) ? "" : " is-estimate"
                             }`}
                           >
                             {tokenizer.label}

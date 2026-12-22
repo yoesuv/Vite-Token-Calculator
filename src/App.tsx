@@ -146,18 +146,25 @@ function Workspace({
         route={route}
       />
       <Box as="main" className="page-shell">
-        {route === 'prompt' ? (
+        {/* Both tabs stay mounted; the inactive one is merely hidden. The
+            balance tab owns transient state that has no other home (search
+            query, sort order, usage breakdown mix): conditional rendering
+            would unmount it on every tab switch and reset the user's work.
+            The token tab's state (prompt text, files) lives in App-level
+            hooks, so it survives either way — it gets the same wrapper for
+            symmetry. `hidden` keeps both in the layout flow so focus and
+            scroll restoration behave like plain tabs. */}
+        <div hidden={route !== 'prompt'}>
           <PromptTokenSection fx={fx} />
-        ) : (
-          <>
-            <ModelBalanceSection fx={fx} balanceAmount={balance} onBalanceChange={handleBalanceChange} />
-            <ModelPickerSection fx={fx} />
-            {/* Crawler- and reader-facing copy: what a token costs and how the
-                estimate is built. Same source as the injected HTML shell and the
-                page's FAQ structured data. */}
-            <SeoContent />
-          </>
-        )}
+        </div>
+        <div hidden={route !== 'balance'}>
+          <ModelBalanceSection fx={fx} balanceAmount={balance} onBalanceChange={handleBalanceChange} />
+          <ModelPickerSection fx={fx} />
+          {/* Crawler- and reader-facing copy: what a token costs and how the
+              estimate is built. Same source as the injected HTML shell and the
+              page's FAQ structured data. */}
+          <SeoContent />
+        </div>
       </Box>
     </>
   )

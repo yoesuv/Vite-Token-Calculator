@@ -1,3 +1,18 @@
+/* Utility: Screen-reader only (visually hidden but accessible).
+   Global on purpose: several sections use the class, so it must not live in
+   one section's stylesheet (loading that section would gate the utility). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
 .page-shell {
   width: calc(100% - 32px);
   margin: 0 auto;
