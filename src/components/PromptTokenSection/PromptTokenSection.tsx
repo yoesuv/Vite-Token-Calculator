@@ -91,21 +91,26 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
   // The prompt and each attached file are separate parts: the total is their
   // sum, and the breakdown can show each one. File content is wrapped with its
   // name so the framing tokens are counted too.
+  // File parts depend only on `files`, so typing in the prompt box does not
+  // re-serialize every attached file (which would copy up to 40 MB per
+  // keystroke and invalidate the token count cache below).
+  const fileParts = useMemo<PromptPart[]>(() =>
+    files.map((file) => ({
+      id: file.id,
+      kind: "file",
+      label: file.name,
+      text: serializeAttachment(file.name, file.content),
+    })),
+    [files],
+  );
+
   const parts = useMemo<PromptPart[]>(() => {
-    const next: PromptPart[] = [];
-    if (prompt.length > 0) {
-      next.push({ id: "prompt", kind: "prompt", label: "Prompt", text: prompt });
-    }
-    for (const file of files) {
-      next.push({
-        id: file.id,
-        kind: "file",
-        label: file.name,
-        text: serializeAttachment(file.name, file.content),
-      });
-    }
-    return next;
-  }, [prompt, files]);
+    if (prompt.length === 0) return fileParts;
+    return [
+      { id: "prompt", kind: "prompt", label: "Prompt", text: prompt },
+      ...fileParts,
+    ];
+  }, [prompt, fileParts]);
 
   const modelTokenizers = useMemo(
     () =>
@@ -162,29 +167,60 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
     return Array.from(set);
   }, [modelTokenizers, primaryTokenizer.family]);
 
-  // Recount whenever the text or the set of needed tokenizers changes. Stale
-  // runs are cancelled by the effect cleanup so a fast typist never sees an
-  // older count overwrite a newer one.
+  // Recount when the text or the set of needed tokenizers changes. The recount
+  // is debounced so fast typing doesn't queue a full pass per keystroke, and
+  // counts are cached per part id + family keyed by the exact text: unchanged
+  // files are never re-tokenized while the prompt changes. The real tokenizers
+  // are synchronous BPE work, so avoiding redundant passes is what keeps the
+  // main thread responsive.
+  const countCacheRef = useRef(
+    new Map<
+      string,
+      { text: string; counts: Partial<Record<TokenizerFamily, number>> }
+    >(),
+  );
+
   useEffect(() => {
     if (parts.length === 0) return;
     let cancelled = false;
-    const run = async () => {
-      const next: FamilyCounts = {};
-      await Promise.all(
-        families.map(async (family) => {
+    const timer = window.setTimeout(() => {
+      const run = async () => {
+        const cache = countCacheRef.current;
+        const liveIds = new Set(parts.map((part) => part.id));
+        for (const id of Array.from(cache.keys())) {
+          if (!liveIds.has(id)) cache.delete(id);
+        }
+        const next: FamilyCounts = {};
+        for (const family of families) {
           const perPart: Record<string, number> = {};
           for (const part of parts) {
-            perPart[part.id] = await countTokensForFamily(part.text, family);
+            const cached = cache.get(part.id);
+            if (cached && cached.text === part.text && cached.counts[family] !== undefined) {
+              perPart[part.id] = cached.counts[family] as number;
+              continue;
+            }
+            const tokens = await countTokensForFamily(part.text, family);
+            if (cancelled) return;
+            perPart[part.id] = tokens;
+            const sameText = cached && cached.text === part.text;
+            cache.set(part.id, {
+              text: part.text,
+              counts: {
+                ...(sameText ? cached.counts : {}),
+                [family]: tokens,
+              },
+            });
           }
           next[family] = perPart;
-        }),
-      );
-      if (cancelled) return;
-      setResult({ parts, families, counts: next });
-    };
-    void run();
+        }
+        if (cancelled) return;
+        setResult({ parts, families, counts: next });
+      };
+      void run();
+    }, 250);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [parts, families]);
 
