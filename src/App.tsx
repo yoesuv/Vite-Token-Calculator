@@ -6,6 +6,7 @@ import { ModelPickerSection } from './components/ModelPickerSection/ModelPickerS
 import { PromptTokenSection } from './components/PromptTokenSection/PromptTokenSection'
 import { SeoContent } from './components/SeoContent/SeoContent'
 import { ModelSelectionProvider } from './lib/ModelSelectionProvider'
+import { PromptDraftProvider } from './lib/PromptDraftProvider'
 import { useModelSelection } from './lib/useModelSelection'
 import {
   convertBalance,
@@ -70,7 +71,9 @@ function AppShell() {
           sits inside it because the FX rate the balances depend on arrives with
           the catalog. */}
       <ModelSelectionProvider>
-        <Workspace colorMode={colorMode} onToggleColorMode={toggleColorMode} />
+        <PromptDraftProvider>
+          <Workspace colorMode={colorMode} onToggleColorMode={toggleColorMode} />
+        </PromptDraftProvider>
       </ModelSelectionProvider>
     </Theme>
   )

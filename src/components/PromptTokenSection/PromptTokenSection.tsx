@@ -12,6 +12,10 @@ import {
 import { ProviderMark } from "../ProviderMark";
 import { useModelSelection } from "../../lib/useModelSelection";
 import { MAX_SELECTED } from "../../lib/modelCatalog";
+import {
+  usePromptDraft,
+  type PromptDraftFile as PromptFile,
+} from "../../lib/usePromptDraft";
 import { makeFx, pricePerMillion, type Fx } from "../../lib/pricing";
 import {
   countTokensForFamily,
@@ -28,13 +32,6 @@ import "./PromptTokenSection.css";
 /** Per-file ceiling: a 2 MB source file is already ~500K tokens, far past most prompts. */
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_FILES = 20;
-
-type PromptFile = {
-  id: string;
-  name: string;
-  content: string;
-  size: number;
-};
 
 type PromptPart = {
   id: string;
@@ -71,8 +68,13 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
     selectedModels,
     toggleModel,
   } = useModelSelection();
-  const [prompt, setPrompt] = useState("");
-  const [files, setFiles] = useState<PromptFile[]>([]);
+  const {
+    prompt,
+    setPrompt,
+    files,
+    setFiles,
+    nextFileId,
+  } = usePromptDraft();
   const [fileError, setFileError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -83,7 +85,6 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
     counts: FamilyCounts;
   } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const nextFileId = useRef(0);
   const pickerRef = useRef<HTMLDivElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -212,7 +213,7 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
             continue;
           }
           accepted.push({
-            id: `file-${nextFileId.current++}`,
+            id: nextFileId(),
             name: file.name,
             content,
             size: file.size,
@@ -231,7 +232,7 @@ export function PromptTokenSection({ fx = makeFx("USD") }: { fx?: Fx } = {}) {
       }
       setFileError(errors.join(" "));
     },
-    [files.length],
+    [files.length, nextFileId, setFiles],
   );
 
   const onFileInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
