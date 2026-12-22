@@ -15,6 +15,9 @@ import {
   LuSlidersHorizontal,
   LuPencil,
   LuX,
+  LuFileText,
+  LuUpload,
+  LuTrash2,
 } from "react-icons/lu";
 
 /**
@@ -62,3 +65,6 @@ export const DefaultSortIcon = glyph(LuListOrdered);
 export const NewestSortIcon = glyph(LuCalendarArrowDown);
 export const OldestSortIcon = glyph(LuCalendarArrowUp);
 export const ChevronDownIcon = glyph(LuChevronDown);
+export const FileIcon = glyph(LuFileText);
+export const UploadIcon = glyph(LuUpload);
+export const TrashIcon = glyph(LuTrash2);

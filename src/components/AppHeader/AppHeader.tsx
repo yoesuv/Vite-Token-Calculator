@@ -5,6 +5,7 @@ import {
   type Currency,
 } from "../../lib/pricing";
 import type { ColorMode } from "../../lib/useColorMode";
+import type { AppRoute } from "../../lib/useHashRoute";
 import { MoonIcon, SunIcon, CalculatorIcon } from "../icons";
 import { AboutPopover } from "./AboutPopover";
 import "./AppHeader.css";
@@ -14,13 +15,20 @@ type AppHeaderProps = {
   onToggleColorMode: () => void;
   currency: Currency;
   onCurrencyChange: (currency: Currency) => void;
+  route: AppRoute;
 };
+
+const NAV_ITEMS: { route: AppRoute; href: string; label: string }[] = [
+  { route: "balance", href: "#/", label: "Balance" },
+  { route: "prompt", href: "#/prompt", label: "Prompt tokens" },
+];
 
 function AppHeader({
   colorMode,
   onToggleColorMode,
   currency,
   onCurrencyChange,
+  route,
 }: AppHeaderProps) {
   // colorMode state is owned by AppShell — the hook must only be instantiated
   // once, otherwise components would hold divergent copies of the mode.
@@ -42,6 +50,18 @@ function AppHeader({
             </Text>
           </Box>
         </HStack>
+        <nav className="app-nav" aria-label="Primary">
+          {NAV_ITEMS.map((item) => (
+            <a
+              key={item.route}
+              className="app-nav-link"
+              href={item.href}
+              aria-current={route === item.route ? "page" : undefined}
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
         <HStack className="app-bar-actions" gap="2">
           <select
             className="currency-select"

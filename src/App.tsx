@@ -3,6 +3,7 @@ import { Box, ChakraProvider, Theme } from '@chakra-ui/react'
 import AppHeader from './components/AppHeader/AppHeader'
 import { ModelBalanceSection } from './components/ModelBalanceSection/ModelBalanceSection'
 import { ModelPickerSection } from './components/ModelPickerSection/ModelPickerSection'
+import { PromptTokenSection } from './components/PromptTokenSection/PromptTokenSection'
 import { SeoContent } from './components/SeoContent/SeoContent'
 import { ModelSelectionProvider } from './lib/ModelSelectionProvider'
 import { useModelSelection } from './lib/useModelSelection'
@@ -17,6 +18,7 @@ import {
 } from './lib/pricing'
 import { system } from './theme'
 import { useColorMode } from './lib/useColorMode'
+import { useHashRoute } from './lib/useHashRoute'
 import './App.css'
 
 /**
@@ -90,6 +92,7 @@ function Workspace({
   onToggleColorMode: () => void
 }) {
   const { rates } = useModelSelection()
+  const route = useHashRoute()
   const [currency, setCurrency] = useState<Currency>(getInitialCurrency)
   // `null` = the placeholder the user never touched: the displayed balance is
   // *derived* below from `currency` and the catalog's rates (≈ USD 1), so a rate
@@ -137,14 +140,21 @@ function Workspace({
         onToggleColorMode={onToggleColorMode}
         currency={currency}
         onCurrencyChange={switchCurrency}
+        route={route}
       />
       <Box as="main" className="page-shell">
-        <ModelBalanceSection fx={fx} balanceAmount={balance} onBalanceChange={handleBalanceChange} />
-        <ModelPickerSection fx={fx} />
-        {/* Crawler- and reader-facing copy: what a token costs and how the
-            estimate is built. Same source as the injected HTML shell and the
-            page's FAQ structured data. */}
-        <SeoContent />
+        {route === 'prompt' ? (
+          <PromptTokenSection fx={fx} />
+        ) : (
+          <>
+            <ModelBalanceSection fx={fx} balanceAmount={balance} onBalanceChange={handleBalanceChange} />
+            <ModelPickerSection fx={fx} />
+            {/* Crawler- and reader-facing copy: what a token costs and how the
+                estimate is built. Same source as the injected HTML shell and the
+                page's FAQ structured data. */}
+            <SeoContent />
+          </>
+        )}
       </Box>
     </>
   )

@@ -13,9 +13,11 @@
   "dependencies": {
     "@chakra-ui/react": "^3.38.0",
     "@emotion/react": "^11.14.0",
+    "@lenml/tokenizer-claude": "^3.7.2",
     "@lobehub/icons": "^6.20.0",
     "axios": "^1.21.1",
     "firebase": "^12.19.0",
+    "gpt-tokenizer": "^4.1.2",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-icons": "^5.7.0"

@@ -1,0 +1,575 @@
+.prompt-section {
+  width: 100%;
+  padding: 32px 44px 28px;
+  border: 1px solid var(--chakra-colors-border);
+  border-radius: 10px;
+  background: var(--chakra-colors-bg-panel);
+  box-shadow: var(--chakra-shadows-section);
+  color: var(--chakra-colors-fg);
+}
+
+.prompt-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  color: var(--chakra-colors-accent);
+  font-family: var(--chakra-fonts-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.prompt-title {
+  margin-top: 8px;
+  color: var(--chakra-colors-fg-heading);
+  font-family: var(--chakra-fonts-heading);
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.6px;
+  line-height: 1.2;
+}
+
+.prompt-description {
+  max-width: 640px;
+  margin-top: 8px;
+  color: var(--chakra-colors-fg-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* --- input grid: prompt textarea + file attachment --- */
+
+.prompt-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.prompt-card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--chakra-colors-border-subtle);
+  border-radius: 10px;
+  background: var(--chakra-colors-bg-subtle);
+}
+
+.prompt-label {
+  display: block;
+  color: var(--chakra-colors-fg-subtle);
+  font-family: var(--chakra-fonts-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.prompt-textarea {
+  display: block;
+  width: 100%;
+  min-height: 210px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--chakra-colors-border-subtle);
+  border-radius: 8px;
+  background: var(--chakra-colors-input-bg);
+  color: var(--chakra-colors-fg-heading);
+  font-family: var(--chakra-fonts-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  resize: vertical;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.prompt-textarea::placeholder {
+  color: var(--chakra-colors-fg-subtle);
+}
+
+.prompt-textarea:hover {
+  border-color: var(--chakra-colors-border);
+}
+
+.prompt-textarea:focus-visible {
+  border-color: var(--chakra-colors-focus-ring);
+  outline: 3px solid var(--chakra-colors-focus-ring);
+  outline-offset: 1px;
+}
+
+.prompt-field-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  color: var(--chakra-colors-fg-subtle);
+  font-family: var(--chakra-fonts-mono);
+  font-size: 10px;
+  letter-spacing: 0.4px;
+}
+
+.prompt-link-button {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--chakra-colors-accent);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.prompt-link-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.prompt-link-button:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--chakra-colors-focus-ring);
+  outline-offset: 2px;
+}
+
+/* --- attached files --- */
+
+.prompt-files-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.prompt-files-count {
+  color: var(--chakra-colors-fg-subtle);
+  font-family: var(--chakra-fonts-mono);
+  font-size: 10px;
+}
+
+.prompt-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 22px 16px;
+  border: 1px dashed var(--chakra-colors-border);
+  border-radius: 8px;
+  background: var(--chakra-colors-bg-panel);
+  text-align: center;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.prompt-dropzone.is-dragging {
+  border-color: var(--chakra-colors-accent);
+  background: color-mix(in srgb, var(--chakra-colors-accent) 8%, var(--chakra-colors-bg-panel));
+}
+
+.prompt-dropzone-icon {
+  width: 22px;
+  height: 22px;
+  color: var(--chakra-colors-fg-subtle);
+}
+
+.prompt-dropzone-text {
+  color: var(--chakra-colors-fg-muted);
+  font-size: 12px;
+}
+
+.prompt-browse-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--chakra-colors-border);
+  border-radius: 999px;
+  background: var(--chakra-colors-bg-panel);
+  color: var(--chakra-colors-fg);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.prompt-browse-button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.prompt-browse-button:hover {
+  border-color: var(--chakra-colors-accent);
+  color: var(--chakra-colors-accent);
+}
+
+.prompt-browse-button:focus-visible {
+  outline: 2px solid var(--chakra-colors-focus-ring);
+  outline-offset: 2px;
+}
+
+.prompt-file-error {
+  margin-top: 10px;
+  color: var(--chakra-colors-accent);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.prompt-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  margin-top: 12px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.prompt-file-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--chakra-colors-border-subtle);
+  border-radius: 8px;
+  background: var(--chakra-colors-bg-panel);
+}
+
+.prompt-file-icon {
+  display: grid;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--chakra-colors-icon-bg);
+  color: var(--chakra-colors-icon-fg);
+}
+
+.prompt-file-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.prompt-file-copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.prompt-file-copy strong {
+  overflow: hidden;
+  color: var(--chakra-colors-fg-heading);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prompt-file-copy small {
+  color: var(--chakra-colors-fg-subtle);
+  font-family: var(--chakra-fonts-mono);
+  font-size: 10px;
+}
+
+.prompt-file-remove {
+  display: grid;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--chakra-colors-fg-subtle);
+  cursor: pointer;
+}
+
+.prompt-file-remove svg {
+  width: 14px;
+  height: 14px;
+}
+
+.prompt-file-remove:hover {
+  background: var(--chakra-colors-icon-bg);
+  color: var(--chakra-colors-accent);
+}
+
+.prompt-file-remove:focus-visible {
+  outline: 2px solid var(--chakra-colors-focus-ring);
+  outline-offset: 1px;
+}
+
+/* --- results: breakdown + per-model cost --- */
+
+.prompt-results {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.4fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.prompt-summary-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.prompt-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.prompt-tokenizer-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border: 1px solid var(--chakra-colors-border-subtle);
+  border-radius: 999px;
+  background: var(--chakra-colors-bg-panel);
+  color: var(--chakra-colors-fg-muted);
+  font-family: var(--chakra-fonts-mono);
+  font-size: 10px;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+
+.prompt-tokenizer-pill.is-estimate {
+  border-style: dashed;
+  color: var(--chakra-colors-fg-subtle);
+}
+
+.prompt-total {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.prompt-total-value {
+  color: var(--chakra-colors-fg-heading);
+  font-family: var(--chakra-fonts-heading);
+  font-size: 38px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -1px;
+  line-height: 1.05;
+}
+
+.prompt-total-unit {
+  color: var(--chakra-colors-fg-subtle);
+  font-family: var(--chakra-fonts-mono);
+  font-size: 11px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.prompt-share {
+  display: flex;
+  height: 6px;
+  margin-top: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--chakra-colors-border-subtle);
+}
+
+.prompt-share-prompt {
+  background: var(--chakra-colors-accent);
+  transition: width 180ms ease;
+}
+
+.prompt-share-files {
+  background: var(--chakra-colors-icon-fg-2);
+  transition: width 180ms ease;
+}
+
+.prompt-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 16px 0 0;
+  padding: 0;
+}
+
+.prompt-breakdown-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--chakra-colors-fg-muted);
+  font-size: 12px;
+}
+
+.prompt-breakdown-row dt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prompt-breakdown-row dd {
+  margin: 0;
+  color: var(--chakra-colors-fg-heading);
+  font-family: var(--chakra-fonts-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.prompt-breakdown-total {
+  margin-top: 3px;
+  padding-top: 9px;
+  border-top: 1px solid var(--chakra-colors-border-subtle);
+  color: var(--chakra-colors-fg-heading);
+  font-weight: 600;
+}
+
+.prompt-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.prompt-card-sub {
+  color: var(--chakra-colors-fg-subtle);
+  font-size: 11px;
+}
+
+.prompt-empty {
+  margin-top: 16px;
+  color: var(--chakra-colors-fg-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.prompt-inline-link {
+  color: var(--chakra-colors-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.prompt-table-wrap {
+  margin-top: 12px;
+  overflow-x: auto;
+}
+
+.prompt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.prompt-table th {
+  padding: 0 10px 8px;
+  border-bottom: 1px solid var(--chakra-colors-border-subtle);
+  color: var(--chakra-colors-fg-subtle);
+  font-family: var(--chakra-fonts-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.8px;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.prompt-table td {
+  padding: 10px;
+  border-bottom: 1px solid var(--chakra-colors-border-subtle);
+  color: var(--chakra-colors-fg);
+  vertical-align: middle;
+}
+
+.prompt-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.prompt-table th.is-num,
+.prompt-table td.is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.prompt-table td.is-num {
+  font-family: var(--chakra-fonts-mono);
+}
+
+.prompt-model-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.prompt-model-cell .provider-mark {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 17px;
+}
+
+.prompt-model-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.prompt-model-copy strong {
+  overflow: hidden;
+  color: var(--chakra-colors-fg-heading);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prompt-model-copy small {
+  overflow: hidden;
+  color: var(--chakra-colors-fg-subtle);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prompt-note {
+  margin-top: 14px;
+  color: var(--chakra-colors-fg-subtle);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.prompt-note em {
+  color: var(--chakra-colors-fg-muted);
+  font-style: normal;
+}
+
+@media (max-width: 1000px) {
+  .prompt-grid,
+  .prompt-results {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 650px) {
+  .prompt-section {
+    padding: 22px 18px 20px;
+  }
+
+  .prompt-title {
+    font-size: 21px;
+  }
+
+  .prompt-total-value {
+    font-size: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prompt-dropzone,
+  .prompt-share-prompt,
+  .prompt-share-files {
+    transition: none;
+  }
+}
